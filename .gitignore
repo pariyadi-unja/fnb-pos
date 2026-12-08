@@ -1,0 +1,21 @@
+# Node
+node_modules/
+*.tsbuildinfo
+
+# Next.js
+.next/
+next-env.d.ts
+
+# Env & rahasia
+.env
+.env.*
+docs/akun.md
+
+# Data sinkron lokal BikinPakeAI (metadata saja, regenerasi otomatis)
+.bikinpakeai/pending.json
+.bikinpakeai/summaries.json
+
+# Lain-lain
+.DS_Store
+*.log
+docs/useraccount.txt

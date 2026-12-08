@@ -1,0 +1,51 @@
+/* Tailwind theme + utilities only — no preflight. The FnB POS design (Sunlit
+   Ledger, diadopsi dari iul-fnb) adalah CSS murni yang mengandalkan default
+   browser. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Design tokens (fonts, colors, spacing, radii) and the shared staf kit. */
+@import "../styles/tokens.css" layer(base);
+@import "../styles/staf-kit.css" layer(components);
+/* One file per screen, each scoped under [data-page="<id>"]. */
+@import "../styles/pages/kasir.css" layer(components);
+@import "../styles/pages/shift.css" layer(components);
+@import "../styles/pages/penjualan.css" layer(components);
+@import "../styles/pages/login.css" layer(components);
+@import "../styles/pages/menu-meja.css" layer(components);
+@import "../styles/pages/riwayat.css" layer(components);
+@import "../styles/pages/data.css" layer(components);
+@import "../styles/pages/kasir-bayar.css" layer(components);
+@import "../styles/pages/hari-ini.css" layer(components);
+@import "../styles/pages/kasir-manual.css" layer(components);
+@import "../styles/pages/guest.css" layer(components);
+@import "../styles/pages/member.css" layer(components);
+
+@layer base {
+  /* Prototype runtime base: no page margin, hidden means hidden. */
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+  [hidden]:not([hidden="until-found"]),
+  dialog:not([open]) {
+    display: none !important;
+  }
+  /* lucide-react icons stand in for <iconify-icon>: size from font-size. */
+  svg.lucide {
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+  }
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+}

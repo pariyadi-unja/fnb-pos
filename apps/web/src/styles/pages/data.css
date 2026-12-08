@@ -1,0 +1,78 @@
+/* Styles untuk halaman Data & Sinkron. Di-scope [data-page="data"]. */
+[data-page="data"] {
+  .p-data {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    min-height: 100vh;
+    font-family: var(--font-ui);
+  }
+  .p-data > .l-staf-card,
+  .p-data .l-staf-alert {
+    padding: var(--spacing-20);
+  }
+  .d-context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px var(--space-3);
+    margin: calc(var(--space-4) * -1) 0 0;
+    font: 400 var(--text-body-sm) / var(--leading-body-sm) var(--font-ui);
+    color: var(--color-text-muted);
+  }
+  .d-server {
+    align-items: center;
+  }
+  .d-grow {
+    flex: 1;
+    min-width: 240px;
+  }
+  .d-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--space-3);
+    align-items: stretch;
+  }
+  .d-nums {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .d-nums > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    border-block-end: var(--border-hairline) dashed var(--color-border);
+    padding-block-end: 6px;
+  }
+  .d-nums > div:last-child {
+    border-block-end: 0;
+    padding-block-end: 0;
+  }
+  .d-nums span {
+    font: 400 var(--text-body-sm) / 1.4 var(--font-ui);
+    color: var(--color-text-muted);
+  }
+  .d-nums strong {
+    font: 400 22px / 1.15 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+  .d-nums strong small {
+    font: 500 var(--text-label-sm) / 1 var(--font-ui);
+    color: var(--color-text-muted);
+  }
+  .d-migrate strong {
+    font-size: 18px;
+  }
+  .d-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .d-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}

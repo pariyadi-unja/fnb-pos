@@ -1,0 +1,60 @@
+/* Styles untuk halaman shift kasir. Di-scope [data-page="shift"]. */
+[data-page="shift"] {
+  .p-shift {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    min-height: 100vh;
+    font-family: var(--font-ui);
+  }
+  .p-shift > .l-staf-card {
+    padding: var(--spacing-20);
+  }
+  .s-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--space-3);
+    align-items: start;
+  }
+  .s-open-grid {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 420px;
+  }
+  .s-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .s-sum {
+    display: grid;
+    gap: 6px;
+    margin: var(--space-3) 0 0;
+    padding-top: var(--space-3);
+    border-block-start: var(--border-hairline) dashed var(--color-border);
+    font: 400 var(--text-body-sm) / 1.4 var(--font-ui);
+    color: var(--color-text-muted);
+  }
+  .s-sum div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .s-sum span:last-child {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+  .s-sum .s-total {
+    padding-top: var(--space-1);
+    font: 600 17px / 1.3 var(--font-ui);
+    color: var(--color-text);
+  }
+  .s-diff[data-diff="kurang"] {
+    color: var(--color-warning-text);
+  }
+  .s-diff[data-diff="lebih"] {
+    color: var(--color-accent-text);
+  }
+}

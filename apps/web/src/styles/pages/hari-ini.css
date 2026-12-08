@@ -1,0 +1,68 @@
+/* Styles untuk halaman pantauan owner "Hari ini". Di-scope [data-page="today"]. */
+[data-page="today"] {
+  .p-today {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    min-height: 100vh;
+    font-family: var(--font-ui);
+  }
+  .t-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .t-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+  }
+  .p-today > .l-staf-card,
+  .p-today .t-cards .l-staf-metric,
+  .p-today .l-staf-alert {
+    padding: var(--spacing-20);
+  }
+  .t-shift-rows {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .t-shift-rows > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    border-block-end: var(--border-hairline) dashed var(--color-border);
+    padding-block-end: 6px;
+  }
+  .t-shift-rows > div:last-child {
+    border-block-end: 0;
+    padding-block-end: 0;
+  }
+  .t-shift-rows span {
+    font: 400 var(--text-body-sm) / 1.4 var(--font-ui);
+    color: var(--color-text-muted);
+  }
+  .t-shift-rows strong {
+    font: 400 20px / 1.15 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+  .t-paid {
+    color: var(--color-text-muted);
+    font: 400 var(--text-label-sm) / 1.4 var(--font-ui);
+  }
+  @media (max-width: 1100px) {
+    .t-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .t-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 560px) {
+    .t-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

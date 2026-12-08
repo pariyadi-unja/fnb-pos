@@ -1,0 +1,174 @@
+/* Styles untuk halaman ringkasan penjualan. Di-scope [data-page="sales"]. */
+[data-page="sales"] {
+  .p-sales {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    min-height: 100vh;
+    font-family: var(--font-ui);
+  }
+  .p-sales > .l-staf-card {
+    padding: var(--spacing-20);
+  }
+  .s-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .s-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-3);
+    align-items: stretch;
+  }
+  .s-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 220px;
+    margin-top: var(--space-4);
+    overflow-x: auto;
+  }
+  .s-bar {
+    flex: 1;
+    min-width: 14px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+    justify-items: center;
+    align-items: end;
+    cursor: default;
+  }
+  .s-bar > i {
+    display: block;
+    width: 100%;
+    max-width: 34px;
+    min-height: 2px;
+    border-radius: 4px 4px 0 0;
+    background: var(--color-surface-muted);
+    outline: var(--border-hairline) solid var(--color-border);
+  }
+  .s-bar[data-hot] > i {
+    background: var(--color-accent-soft);
+    outline-color: var(--color-accent);
+  }
+  .s-bar[data-future] > i {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--color-surface-muted) 0 4px,
+      transparent 4px 8px
+    );
+  }
+  .s-bar > small {
+    font: 500 10px / 1 var(--font-ui);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+  .s-pay {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+  .s-pay-track {
+    display: flex;
+    height: 12px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    border: var(--border-hairline) solid var(--color-border);
+  }
+  .s-pay-track > i {
+    display: block;
+    height: 100%;
+  }
+  .s-pay-track > i[data-part="cash"] {
+    background: var(--color-primary);
+  }
+  .s-pay-track > i[data-part="noncash"] {
+    background: var(--color-accent);
+  }
+  .s-pay-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font: 400 var(--text-body-sm) / 1.4 var(--font-ui);
+  }
+  .s-pay-row strong {
+    font-variant-numeric: tabular-nums;
+  }
+  .s-pay-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 6px;
+    border-radius: var(--radius-pill);
+    vertical-align: 1px;
+  }
+  .s-pay-dot[data-part="cash"] {
+    background: var(--color-primary);
+  }
+  .s-pay-dot[data-part="noncash"] {
+    background: var(--color-accent);
+  }
+  .s-top {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+  .s-top-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+  }
+  .s-top-row .s-top-qty {
+    font-variant-numeric: tabular-nums;
+    font: 500 var(--text-body-sm) / 1.4 var(--font-ui);
+    color: var(--color-text-muted);
+    text-align: end;
+  }
+  .s-top-row strong {
+    display: block;
+    font: 600 var(--text-body-sm) / 1.35 var(--font-ui);
+  }
+  .s-top-row small {
+    font: 400 var(--text-label-sm) / var(--leading-label-sm) var(--font-ui);
+    color: var(--color-text-muted);
+  }
+  .s-delta {
+    font: 500 var(--text-label-sm) / 1 var(--font-ui);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+  .s-delta[data-dir="up"] {
+    color: var(--color-positive);
+  }
+  .s-delta[data-dir="down"] {
+    color: var(--color-danger);
+  }
+  @media (max-width: 1100px) {
+    .s-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .s-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 560px) {
+    .s-metrics {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+[data-page="sales"] {
+  .s-daterange {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    max-width: 480px;
+  }
+  .s-daterange .l-staf-field {
+    flex: 1;
+    min-width: 160px;
+  }
+}

@@ -1,0 +1,114 @@
+/* Styles untuk halaman member. Di-scope [data-page="member"]. */
+[data-page="member"] {
+  .p-member {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    min-height: 100vh;
+    font-family: var(--font-ui);
+  }
+  .p-member > .l-staf-card {
+    padding: var(--spacing-20);
+  }
+  .mb-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-3);
+    align-items: start;
+  }
+  .mb-list {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .mb-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    width: 100%;
+    padding: 10px var(--space-3);
+    border: var(--border-hairline) solid var(--color-border);
+    border-radius: var(--radius-image);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: border-color var(--duration-fast) var(--ease-standard);
+  }
+  .mb-row:hover {
+    border-color: var(--color-border-strong);
+  }
+  .mb-row[aria-pressed="true"] {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+  .mb-row strong {
+    display: block;
+    font: 600 var(--text-body-md) / 1.25 var(--font-ui);
+    letter-spacing: -0.2px;
+  }
+  .mb-row small {
+    display: block;
+    font: 500 var(--text-label-sm) / 1.35 var(--font-ui);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .mb-points {
+    text-align: end;
+  }
+  .mb-points strong {
+    font: 600 20px / 1.1 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .mb-points small {
+    display: block;
+    font: 500 var(--text-label-sm) / 1.3 var(--font-ui);
+    color: var(--color-text-muted);
+  }
+  .mb-visit {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: baseline;
+    padding-block: 10px;
+    border-block-end: var(--border-hairline) dashed var(--color-border);
+    font: 400 var(--text-body-sm) / 1.4 var(--font-ui);
+  }
+  .mb-visit:last-child {
+    border-block-end: 0;
+  }
+  .mb-visit .l-staf-num {
+    font-weight: 600;
+  }
+  .mb-visit small {
+    color: var(--color-text-muted);
+  }
+  .mb-rules {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: 400 var(--text-body-sm) / 1.5 var(--font-ui);
+    color: var(--color-text-muted);
+  }
+  .mb-rules li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .mb-rules li::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+  }
+  @media (max-width: 1100px) {
+    .mb-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
