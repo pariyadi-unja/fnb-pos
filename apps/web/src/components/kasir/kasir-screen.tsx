@@ -11,7 +11,7 @@ import {
   isPaid,
   type OrderDto,
 } from "@/features/kasir/data";
-import { SETTINGS } from "@/features/kasir/settings";
+import { useSettings } from "@/features/kasir/use-settings";
 import { useToast } from "@/components/fnb/dialog";
 import { StafPage } from "@/components/fnb/shell";
 import { useOrders } from "@/features/kasir/use-orders";
@@ -52,10 +52,11 @@ export function KasirScreen() {
   const router = useRouter();
   const now = useNow(20_000) ?? Date.now();
   const online = useOnline();
-  const { orders, advance, cancel, simulateQr, reset, refresh, recordPrint } =
+  const { orders, advance, cancel, simulateQr, refresh, recordPrint } =
     useOrders();
   const print = usePrint();
   const cashierName = useSessionUser().name;
+  const settings = useSettings();
   const [lastSync, setLastSync] = useState<Date | null>(null);
 
   const [source, setSourceState] = useState<SourceFilter>(remembered.source);
@@ -122,7 +123,7 @@ export function KasirScreen() {
       (o) => isPaid(o) && sameDay(o.paidAt ?? o.createdAt, now),
     );
     const sum = (list: OrderDto[]) =>
-      list.reduce((n, o) => n + computeTotals(o, SETTINGS).total, 0);
+      list.reduce((n, o) => n + computeTotals(o, settings).total, 0);
     return [
       {
         label: "Pesanan aktif",
@@ -145,7 +146,7 @@ export function KasirScreen() {
         em: "",
       },
     ];
-  }, [active, orders, now]);
+  }, [active, orders, now, settings]);
 
   const visible = active.filter(
     (o) =>
@@ -175,7 +176,7 @@ export function KasirScreen() {
     print(
       <ReceiptPaper
         order={o}
-        settings={SETTINGS}
+        settings={settings}
         cashierFallback={cashierName}
       />,
     );
@@ -206,8 +207,8 @@ export function KasirScreen() {
     toast(`${orderNumber} dibatalkan — ${reason.toLowerCase()}`);
   }
 
-  function doSimulate() {
-    const o = simulateQr();
+  async function doSimulate() {
+    const o = await simulateQr();
     if (o) announce(o);
   }
 
@@ -217,13 +218,6 @@ export function KasirScreen() {
     soundRef.current = next;
     setSoundState(next);
     toast(next ? "Suara notifikasi aktif" : "Suara notifikasi dimatikan");
-  }
-
-  function resetDemo() {
-    reset();
-    setFresh(new Set());
-    setOpenNumber(null);
-    toast("Data demo direset — pesanan contoh dimuat ulang");
   }
 
   const actions = (
@@ -246,15 +240,6 @@ export function KasirScreen() {
       >
         <Zap aria-hidden="true" />
         Simulasi pesanan QR
-      </button>
-      <button
-        className="l-staf-btn"
-        type="button"
-        title="Demo: muat ulang data contoh"
-        onClick={resetDemo}
-      >
-        <RotateCcw aria-hidden="true" />
-        Reset data demo
       </button>
       <button
         className="l-staf-btn"
@@ -384,7 +369,7 @@ export function KasirScreen() {
                       <OrderCard
                         key={o.id}
                         order={o}
-                        settings={SETTINGS}
+                        settings={settings}
                         now={now}
                         fresh={fresh.has(o.orderNumber)}
                         onOpen={setOpenNumber}
@@ -404,14 +389,14 @@ export function KasirScreen() {
 
         <OrderDrawer
           order={drawerOrder}
-          settings={SETTINGS}
+          settings={settings}
           now={now}
           onClose={() => setOpenNumber(null)}
           onAction={onAction}
         />
         <CancelDialog
           order={cancelOrder}
-          settings={SETTINGS}
+          settings={settings}
           onClose={() => setCancelNumber(null)}
           onConfirm={confirmCancel}
         />

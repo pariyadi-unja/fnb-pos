@@ -39,6 +39,7 @@ export function DataScreen() {
   const [now, setNow] = useState(() => Date.now());
   const [confirmReset, setConfirmReset] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [migrated, setMigrated] = useState(() => readMigrated());
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -114,6 +115,41 @@ export function DataScreen() {
       .catch((e: unknown) =>
         toast(e instanceof Error ? e.message : "Gagal membaca file cadangan."),
       );
+  }
+
+  /** Kirim data lokal ke server (migrasi sekali jalan). */
+  async function migrateNow() {
+    setPreview(false);
+    try {
+      const res = await fetch("/api/migrate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          app: "fnb-pos",
+          schema: 2,
+          orders: orders,
+          shifts: shifts,
+        }),
+      });
+      const d = (await res.json().catch(() => ({}))) as {
+        imported?: number;
+        skipped?: number;
+        shiftsImported?: number;
+        message?: string;
+      };
+      if (!res.ok) throw new Error(d.message ?? "Gagal mengimpor.");
+      try {
+        localStorage.setItem(MIGRATED_KEY, "1");
+        setMigrated(true);
+      } catch {
+        /* abaikan */
+      }
+      toast(
+        `Migrasi selesai — ${d.imported ?? 0} pesanan & ${d.shiftsImported ?? 0} shift diimpor (${d.skipped ?? 0} dilewati)`,
+      );
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal mengimpor ke server.");
+    }
   }
 
   function resetAll() {
@@ -456,10 +492,9 @@ export function DataScreen() {
               </div>
             </div>
             <p className="l-staf-hint" style={{ marginTop: "var(--space-3)" }}>
-              Server &amp; database belum tersambung pada fase ini — saat fase
-              backend aktif, konfirmasi di dialog ini akan mengirim seluruh
-              data di atas ke PostgreSQL dan menandai browser ini sebagai
-              arsip.
+              Konfirmasi mengirim seluruh data di atas ke database server;
+              browser ini menjadi arsip. Data dengan nomor yang sudah ada
+              dilewati.
             </p>
           </div>
           <div className="l-staf-dialog-foot">
@@ -474,19 +509,11 @@ export function DataScreen() {
               className="l-staf-btn"
               data-variant="primary"
               type="button"
-              onClick={() => {
-                setPreview(false);
-                try {
-                  localStorage.setItem(MIGRATED_KEY, "1");
-                  setMigrated(true);
-                } catch {
-                  /* abaikan */
-                }
-                toast("Server belum tersambung — migrasi nyata menyusul di fase backend");
-              }}
+              disabled={busy}
+              onClick={() => void migrateNow()}
             >
               <UploadCloud aria-hidden="true" />
-              Kirim ke server
+              {busy ? "Mengimpor…" : "Kirim ke server"}
             </button>
           </div>
         </Dialog>

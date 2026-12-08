@@ -7,6 +7,8 @@ import { ORDER_FLOW, type OrderStatus } from "@/lib/domain";
 export type { OrderStatus };
 import type { CafeSettingsDto } from "./settings";
 
+export type { CafeSettingsDto };
+
 export type Source = "cashier" | "guest_qr";
 export type OrderType = "dine_in" | "takeaway";
 export type PayMethod = "cash" | "qris";
@@ -70,7 +72,7 @@ export type OrderTotals = {
 
 /** Hitung subtotal − diskon + pajak + service charge sesuai pengaturan outlet. */
 export function computeTotals(
-  o: Pick<OrderDto, "items" | "discount">,
+  o: { items: { price: number; qty: number }[]; discount: number },
   settings: CafeSettingsDto,
 ): OrderTotals {
   const subtotal = o.items.reduce((n, i) => n + i.price * i.qty, 0);

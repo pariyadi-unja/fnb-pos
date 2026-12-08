@@ -24,7 +24,6 @@ import { CASHIER_NAME, isActive, MENU_BY_ID } from "@/features/kasir/data";
 import { TABLES } from "@/features/menu/data";
 import { computeTotals, SETTINGS } from "@/features/manual/draft";
 import {
-  createManualOrder,
   emptyDraft,
   isBlankDraft,
   loadDraft,
@@ -153,19 +152,44 @@ export function ManualScreen() {
     toast("Tiket dikosongkan");
   }
 
-  function saveOrder(andPay: boolean) {
+  async function saveOrder(andPay: boolean) {
     if (!hasLines || busy) return;
     setBusy(true);
-    // Stub frontend: menyimpan lokal; server yang memvalidasi di fase backend.
-    const o = createManualOrder(draft);
-    update(emptyDraft());
-    setBusy(false);
-    if (andPay) {
-      toast(`${o.orderNumber} dicatat — lanjutkan pembayaran`);
-      router.push(`/kasir/bayar?order=${o.orderNumber}`);
-    } else {
-      toast(`${o.orderNumber} dicatat — masuk antrean Baru masuk`);
-      router.push("/kasir");
+    try {
+      // Server menghitung total & membuat nomor pesanan unik.
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderType: draft.dine,
+          tableNumber: draft.dine === "dine_in" ? draft.tableNumber || null : null,
+          customerName: draft.customer.trim() || null,
+          discount: Number(draft.discount) || 0,
+          items: draft.lines.map((l) => ({
+            menuId: l.menuId,
+            qty: l.qty,
+            note: l.note.trim(),
+          })),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        order?: { orderNumber: string };
+        message?: string;
+      };
+      if (!res.ok || !data.order) throw new Error(data.message ?? "Gagal menyimpan.");
+      const o = data.order;
+      update(emptyDraft());
+      setBusy(false);
+      if (andPay) {
+        toast(`${o.orderNumber} dicatat — lanjutkan pembayaran`);
+        router.push(`/kasir/bayar?order=${o.orderNumber}`);
+      } else {
+        toast(`${o.orderNumber} dicatat — masuk antrean Baru masuk`);
+        router.push("/kasir");
+      }
+    } catch (e) {
+      setBusy(false);
+      toast(e instanceof Error ? e.message : "Pesanan gagal disimpan.");
     }
   }
 

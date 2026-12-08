@@ -395,11 +395,15 @@ function PayPanel({
     method === "qris" ? true : receivedN >= t.total;
   const setExact = () => setReceived(String(t.total));
 
-  function confirm() {
+  async function confirm() {
     if (!canConfirm || !order) return;
     setBusy(true);
-    // Stub frontend: penyimpanan lokal; server yang memvalidasi di fase backend.
-    const receipt = pay(order.orderNumber, method, method === "cash" ? receivedN : t.total);
+    // Server memvalidasi nominal & membuat nomor struk unik.
+    const receipt = await pay(
+      order.orderNumber,
+      method,
+      method === "cash" ? receivedN : t.total,
+    );
     setBusy(false);
     if (receipt) {
       onPaid(receipt);

@@ -1,142 +1,140 @@
 "use client";
 
-// State pesanan demo Plan 2: satu array di localStorage, aksi mutate + simpan.
-// Nanti diganti TanStack Query + API server dengan bentuk hook yang sama.
+// State pesanan dari API server (sumber kebenaran). Bentuk hook sama dengan
+// versi localStorage sehingga komponen tidak berubah. Polling dilakukan oleh
+// papan (refresh). Fase berikutnya: kanal push SSE.
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  MENU_WEIGHT,
   advanceStatus,
-  isPaid,
   isActive,
-  loadStore,
-  makeSimulatedOrder,
-  markPaid,
-  markPrinted,
-  nextReceiptNumber,
-  resetStore,
-  saveStore,
+  isPaid,
   type OrderDto,
   type PayMethod,
 } from "./data";
+import { TABLES } from "@/features/menu/data";
+
+const api = {
+  async get<T>(url: string): Promise<T> {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(d.message ?? "Terjadi kesalahan.");
+    }
+    return (await res.json()) as T;
+  },
+  async post<T>(url: string, body?: unknown): Promise<T> {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(d.message ?? "Terjadi kesalahan.");
+    }
+    return (await res.json()) as T;
+  },
+};
+
+export const ordersApi = api;
 
 export function useOrders() {
-  const [store, setStore] = useState(() => loadStore());
+  const [orders, setOrders] = useState<OrderDto[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
-  const mutate = useCallback((fn: (orders: OrderDto[]) => OrderDto[]) => {
-    setStore((prev) => {
-      const next = { ...prev, orders: fn(prev.orders) };
-      saveStore(next);
-      return next;
-    });
+  const refresh = useCallback(async () => {
+    try {
+      const d = await api.get<{ orders: OrderDto[] }>("/api/orders");
+      setOrders(d.orders);
+      setLoaded(true);
+    } catch {
+      /* offline: pertahankan data terakhir; banner koneksi menangani */
+    }
   }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const byNumber = (n: string) => orders.find((o) => o.orderNumber === n);
 
   const advance = useCallback(
-    (orderNumber: string) => {
-      mutate((orders) =>
-        orders.map((o) =>
-          o.orderNumber === orderNumber ? advanceStatus(o) : o,
-        ),
-      );
+    async (orderNumber: string) => {
+      const o = byNumber(orderNumber);
+      if (!o) return;
+      await api.post(`/api/orders/${o.id}/advance`);
+      await refresh();
     },
-    [mutate],
+    [orders, refresh],
   );
 
-  /** Pembayaran dari halaman bayar: tandai lunas, buat nomor struk unik. */
+  /** Pembayaran: tandai lunas; nomor struk dibuat server. */
   const pay = useCallback(
-    (orderNumber: string, method: PayMethod, paidAmount: number): string | null => {
-      let receipt: string | null = null;
-      setStore((prev) => {
-        const next = nextReceiptNumber(prev.paySeq);
-        receipt = next.receiptNumber;
-        const updated: typeof prev = {
-          ...prev,
-          paySeq: next.seq,
-          orders: prev.orders.map((o) =>
-            o.orderNumber === orderNumber
-              ? markPaid(o, method, paidAmount, next.receiptNumber)
-              : o,
-          ),
-        };
-        saveStore(updated);
-        return updated;
-      });
-      return receipt;
+    async (
+      orderNumber: string,
+      method: PayMethod,
+      paidAmount: number,
+    ): Promise<string | null> => {
+      const o = byNumber(orderNumber);
+      if (!o) return null;
+      const d = await api.post<{ order: OrderDto }>(
+        `/api/orders/${o.id}/payments`,
+        {
+          method,
+          received: method === "cash" ? paidAmount : undefined,
+        },
+      );
+      await refresh();
+      return d.order.receiptNumber;
     },
-    [],
+    [orders, refresh],
   );
 
-  /** Catat satu kali cetak struk (waktu terakhir + jumlah cetak). */
-  const recordPrint = useCallback(
-    (orderNumber: string) => {
-      mutate((orders) =>
-        orders.map((o) =>
-          o.orderNumber === orderNumber ? markPrinted(o) : o,
-        ),
-      );
-    },
-    [mutate],
-  );
+  /** Catat satu kali cetak struk (waktu + jumlah). */
+  const recordPrint = useCallback(async (orderNumber: string) => {
+    const o = byNumber(orderNumber);
+    if (!o) return;
+    await api.post(`/api/orders/${o.id}/prints`);
+  }, [orders]);
 
   const cancel = useCallback(
-    (orderNumber: string, reason: string) => {
-      mutate((orders) =>
-        orders.map((o) =>
-          o.orderNumber === orderNumber
-            ? {
-                ...o,
-                status: "cancelled",
-                cancelReason: reason,
-              }
-            : o,
-        ),
-      );
+    async (orderNumber: string, reason: string) => {
+      const o = byNumber(orderNumber);
+      if (!o) return;
+      await api.post(`/api/orders/${o.id}/cancel`, { reason });
+      await refresh();
     },
-    [mutate],
+    [orders, refresh],
   );
 
-  const simulateQr = useCallback((): OrderDto | null => {
-    const { order, seq: nextSeq } = makeSimulatedOrder(store.seq);
-    setStore((prev) => {
-      const next = {
-        ...prev,
-        orders: [...prev.orders, order],
-        seq: nextSeq,
-      };
-      saveStore(next);
-      return next;
-    });
-    return order;
-  }, [store.seq]);
+  /** Demo: kirim pesanan QR tamu tiruan lewat endpoint publik server. */
+  const simulateQr = useCallback(async (): Promise<OrderDto | null> => {
+    try {
+      const token = TABLES.filter((t) => t.isActive)[0]?.qrToken ?? "";
+      // Katalog dari server menu dipakai bila tersedia; fallback konstanta.
+      const pool = Object.entries(MENU_WEIGHT)
+        .flatMap(([id, w]) => Array<string>(w).fill(id))
+        .filter((id) => MENU_WEIGHT[id]);
+      const items = pool
+        .slice(0, 1 + Math.floor(Math.random() * 3))
+        .map((menuId) => ({ menuId, qty: Math.random() < 0.75 ? 1 : 2, note: "" }));
+      const d = await api.post<{ order: OrderDto }>("/api/public/orders", {
+        token,
+        items,
+      });
+      await refresh();
+      return d.order;
+    } catch {
+      return null;
+    }
+  }, [refresh]);
 
-  const reset = useCallback(() => {
-    setStore(resetStore());
-  }, []);
+  /** Di mode server data tidak lagi direset lokal (no-op untuk antarmuka). */
+  const reset = useCallback(() => undefined, []);
 
-  /** Baca ulang isi penyimpanan (pemilih polling ~10 detik menggantinya). */
-  const refresh = useCallback(() => {
-    setStore(loadStore());
-  }, []);
-
-  // Stub kanal push Plan 5: perubahan dari tab/jendela lain (mis. halaman tamu)
-  // otomatis masuk ke papan. Nanti diganti SSE dari server.
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === null || e.key === "fnbpos:orders:v2") setStore(loadStore());
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
-  return {
-    orders: store.orders,
-    advance,
-    pay,
-    recordPrint,
-    cancel,
-    simulateQr,
-    reset,
-    refresh,
-  };
+  return { orders, loaded, advance, pay, recordPrint, cancel, simulateQr, reset, refresh };
 }
 
 export { isActive, isPaid };

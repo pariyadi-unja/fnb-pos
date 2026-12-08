@@ -242,6 +242,7 @@ export const orders = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    servedAt: timestamp("served_at", { withTimezone: true }),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     /** Nomor struk unik per outlet per hari: R-YYYYMMDD-001. */
     receiptNumber: text("receipt_number"),

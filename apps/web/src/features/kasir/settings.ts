@@ -6,6 +6,7 @@ export type CafeSettingsDto = {
   phone: string;
   taxPercent: number;
   servicePercent: number;
+  taxInclusive: boolean;
   footer: string;
 };
 
@@ -15,5 +16,6 @@ export const SETTINGS: CafeSettingsDto = {
   phone: "0812-2700-1234",
   taxPercent: 10,
   servicePercent: 0,
+  taxInclusive: false,
   footer: "Terima kasih, sampai jumpa lagi!",
 };

@@ -14,85 +14,71 @@ import { useToast } from "@/components/fnb/dialog";
 import { Dialog } from "@/components/fnb/dialog";
 import { StafPage } from "@/components/fnb/shell";
 import { useNow } from "@/lib/use-now";
+import { activeShift } from "@/features/shift/data";
 import {
-  activeShift,
-  closeShift,
-  loadShifts,
-  openShift,
-  resetShiftStore,
-  saveShifts,
+  useShifts,
   type ShiftDto,
-  type ShiftStore,
-} from "@/features/shift/data";
+} from "@/features/shift/use-shifts";
 import { shiftTotals } from "@/features/shift/totals";
 
 /** Halaman utama shift kasir: status shift, buka/tutup, dan riwayat. */
 export function ShiftScreen({ orders }: { orders: OrderDto[] }) {
   const toast = useToast();
   const now = useNow(20_000) ?? Date.now();
-  const [store, setStore] = useState(() => loadShifts());
+  const { shifts: storeShifts, refresh: refreshShifts, open: openShiftApi, close: closeShiftApi } =
+    useShifts();
   const [openingCash, setOpeningCash] = useState("500000");
   const [closingCash, setClosingCash] = useState("");
   const [closing, setClosing] = useState(false);
 
-  const shift = activeShift(store.shifts);
+  const shift = activeShift(storeShifts);
   const totals = useMemo(
     () => (shift ? shiftTotals(orders, shift, now) : null),
     [orders, shift, now],
   );
 
-  function doOpen() {
+  async function doOpen() {
     const cash = Number(openingCash);
     if (!Number.isFinite(cash) || cash < 0) {
       toast("Isi kas awal dengan angka yang valid.");
       return;
     }
-    setStore((prev) => {
-      const next = openShift(cash, prev.seq).store;
-      saveShifts(next);
-      return next;
-    });
-    setOpeningCash("500000");
-    toast(`Shift dibuka — kas awal ${rp(cash)}`);
+    try {
+      await openShiftApi(cash);
+      setOpeningCash("500000");
+      toast(`Shift dibuka — kas awal ${rp(cash)}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal membuka shift.");
+    }
   }
 
-  function doClose() {
+  async function doClose() {
     if (!shift) return;
     const cash = Number(closingCash);
     if (!Number.isFinite(cash) || cash < 0) {
       toast("Isi kas akhir dengan angka yang valid.");
       return;
     }
-    setStore((prev) => {
-      const next: ShiftStore = {
-        ...prev,
-        shifts: prev.shifts.map((s) =>
-          s.id === shift.id ? closeShift(s, cash) : s,
-        ),
-      };
-      saveShifts(next);
-      return next;
-    });
-    setClosing(false);
-    setClosingCash("");
-    toast(`Shift ditutup — kas akhir ${rp(cash)}`);
+    try {
+      const result = await closeShiftApi(shift.id, cash);
+      if (!result) return;
+      setClosing(false);
+      setClosingCash("");
+      const selisih = result.expectedCash - cash;
+      toast(
+        selisih === 0
+          ? `Shift ditutup — kas cocok (${rp(cash)})`
+          : `Shift ditutup — kas ${selisih > 0 ? "kurang" : "lebih"} ${rp(Math.abs(selisih))}`,
+      );
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal menutup shift.");
+    }
   }
 
-  function resetDemo() {
-    setStore(resetShiftStore());
-    setClosing(false);
-    toast("Data demo shift direset");
-  }
 
-  const actions = (
-    <button className="l-staf-btn" type="button" onClick={resetDemo}>
-      <CalendarClock aria-hidden="true" />
-      Reset data demo
-    </button>
-  );
 
   return (
-    <StafPage id="shift" title="Shift Kasir" actions={actions}>
+    <StafPage id="shift" title="Shift Kasir">
       <main aria-label="Shift kasir" className="p-shift">
         {shift && totals ? (
           <>
@@ -219,12 +205,12 @@ export function ShiftScreen({ orders }: { orders: OrderDto[] }) {
                 </tr>
               </thead>
               <tbody>
-                {store.shifts
+                {storeShifts
                   .filter((s) => s.status === "closed")
                   .map((s) => (
                     <ShiftRow key={s.id} shift={s} orders={orders} now={now} />
                   ))}
-                {store.shifts.every((s) => s.status !== "closed") ? (
+                {storeShifts.every((s) => s.status !== "closed") ? (
                   <tr>
                     <td colSpan={6} style={{ color: "var(--color-text-muted)" }}>
                       Belum ada shift yang ditutup.
