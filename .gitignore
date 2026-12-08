@@ -6,10 +6,9 @@ node_modules/
 .next/
 next-env.d.ts
 
-# Env & rahasia
+# Env & rahasia (file kredensial kini di ~/.secrets/)
 .env
 .env.*
-docs/akun.md
 
 # Data sinkron lokal BikinPakeAI (metadata saja, regenerasi otomatis)
 .bikinpakeai/pending.json
@@ -18,4 +17,3 @@ docs/akun.md
 # Lain-lain
 .DS_Store
 *.log
-docs/useraccount.txt
