@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -13,22 +13,31 @@ import {
   X,
 } from "lucide-react";
 import { rp } from "@/lib/domain";
-import {
-  canSendNow,
-  guestTotal,
-  submitGuestOrder,
-  tableActiveOrder,
-  tableByToken,
-} from "@/features/guest/order";
-import { MENU_BY_ID, type MenuItem } from "@/features/kasir/data";
 
-const MENU_LIST = Object.values(MENU_BY_ID);
+type Catalog = {
+  outlet: string;
+  tableNumber: string;
+  selfOrderActive: boolean;
+  categories: { id: string; name: string }[];
+  products: {
+    id: string;
+    categoryId: string;
+    name: string;
+    description: string;
+    price: number;
+    memberPrice: number | null;
+    imageUrl: string;
+    isAvailable: boolean;
+  }[];
+};
 
 type Line = { menuId: string; qty: number; note: string };
 
-/** Halaman menu publik per meja (Plan 5): tanpa login, dibuka dari QR meja. */
+/** Halaman menu publik per meja (Plan 5): katalog & pesanan dari server. */
 export function GuestMenuScreen({ token }: { token: string }) {
-  const table = useMemo(() => tableByToken(token), [token]);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
@@ -37,26 +46,51 @@ export function GuestMenuScreen({ token }: { token: string }) {
   const [phone, setPhone] = useState("");
   const [fieldsOpen, setFieldsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ orderNumber: string } | null>(null);
-
-  const activeOrder = useMemo(
-    () => (table ? tableActiveOrder(table.tableNumber) : null),
-    [table],
+  const [done, setDone] = useState<{ orderNumber: string; id: string } | null>(
+    null,
   );
+
+  useEffect(() => {
+    let alive = true;
+    void fetch(`/api/public/menu?token=${encodeURIComponent(token)}`, {
+      cache: "no-store",
+    })
+      .then(async (r) => {
+        if (!alive) return null;
+        if (!r.ok) {
+          setInvalid(true);
+          return null;
+        }
+        const d = (await r.json()) as Catalog;
+        setCatalog(d);
+        return d;
+      })
+      .catch(() => alive && setInvalid(true));
+    return () => {
+      alive = false;
+    };
+  }, [token]);
 
   const lineOf = (id: string) => lines.find((l) => l.menuId === id);
   const qtyOf = (id: string) => lineOf(id)?.qty ?? 0;
-  const total = guestTotal(lines);
+  const total = useMemo(
+    () =>
+      lines.reduce(
+        (n, l) =>
+          n +
+          (catalog?.products.find((p) => p.id === l.menuId)?.price ?? 0) * l.qty,
+        0,
+      ),
+    [lines, catalog],
+  );
 
   function add(id: string) {
-    const m = MENU_BY_ID[id];
-    if (!m || !m.isAvailable) return;
+    const p = catalog?.products.find((x) => x.id === id);
+    if (!p || !p.isAvailable) return;
     setLines((prev) => {
       const i = prev.findIndex((l) => l.menuId === id);
       if (i >= 0)
-        return prev.map((l, j) =>
-          j === i ? { ...l, qty: l.qty + 1 } : l,
-        );
+        return prev.map((l, j) => (j === i ? { ...l, qty: l.qty + 1 } : l));
       return [...prev, { menuId: id, qty: 1, note: "" }];
     });
   }
@@ -77,28 +111,42 @@ export function GuestMenuScreen({ token }: { token: string }) {
     );
   }
 
-  function submit() {
-    if (!table || busy || !lines.length || !canSendNow()) return;
+  const submit = useCallback(async () => {
+    if (!catalog || busy || !lines.length) return;
     setBusy(true);
-    // Stub frontend: harga & total divalidasi server di fase backend.
-    const o = submitGuestOrder({
-      token,
-      lines: lines.map((l) => ({ ...l })),
-      customerName: name,
-      phone,
-    });
-    setBusy(false);
-    setDone({ orderNumber: o.orderNumber });
-  }
+    try {
+      const res = await fetch("/api/public/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token,
+          customerName: name,
+          memberPhone: phone,
+          items: lines.map((l) => ({ ...l })),
+        }),
+      });
+      const d = (await res.json().catch(() => ({}))) as {
+        order?: { id: string; orderNumber: string };
+        message?: string;
+      };
+      if (!res.ok || !d.order) throw new Error(d.message ?? "Gagal mengirim.");
+      setDone({ orderNumber: d.order.orderNumber, id: d.order.id });
+      setLines([]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal mengirim pesanan.");
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, catalog, lines, name, phone, token]);
 
-  if (!table) return <GuestInvalid />;
+  if (invalid) return <GuestInvalid />;
 
   if (done) {
     return (
       <main className="pl-app" data-page="guest-menu">
         <header className="pl-bar">
-          <span className="pl-bar-title">{SETTINGS_NAME}</span>
-          <span className="pl-bar-table">Meja {table.tableNumber}</span>
+          <span className="pl-bar-title">{catalog?.outlet ?? ""}</span>
+          <span className="pl-bar-table">Meja {catalog?.tableNumber}</span>
           <span />
         </header>
         <div className="pl-body g-done">
@@ -109,10 +157,9 @@ export function GuestMenuScreen({ token }: { token: string }) {
           <p>
             Nomor pesanan <b>{done.orderNumber}</b> sudah masuk ke papan kasir.
           </p>
-          <p className="g-muted">
-            Kasir akan memproses pesananmu. Halaman status terkini menyusul di
-            task berikutnya.
-          </p>
+          <a className="pl-btn" href={`/t/status/${done.id}`}>
+            Lihat status pesanan
+          </a>
           <button
             type="button"
             className="pl-btn"
@@ -129,11 +176,13 @@ export function GuestMenuScreen({ token }: { token: string }) {
   }
 
   const query = q.trim().toLowerCase();
-  const cats = [{ id: "all", name: "Semua" }, ...CAT_LIST];
-  const shown = MENU_LIST.filter(
+  const cats = [{ id: "all", name: "Semua" }, ...(catalog?.categories ?? [])];
+  const shown = (catalog?.products ?? []).filter(
     (m) =>
       (cat === "all" || m.categoryId === cat) &&
-      (!query || m.name.toLowerCase().includes(query) || qtyOf(m.id) > 0),
+      (!query ||
+        m.name.toLowerCase().includes(query) ||
+        qtyOf(m.id) > 0),
   );
   const available = shown.filter((m) => m.isAvailable);
   const soldOutInCart = shown.filter((m) => !m.isAvailable && qtyOf(m.id) > 0);
@@ -141,16 +190,32 @@ export function GuestMenuScreen({ token }: { token: string }) {
   return (
     <main className="pl-app" data-page="guest-menu">
       <header className="pl-bar">
-        <span className="pl-bar-title">{SETTINGS_NAME}</span>
-        <span className="pl-bar-table">Meja {table.tableNumber}</span>
+        <span className="pl-bar-title">{catalog?.outlet ?? "Memuat…"}</span>
+        <span className="pl-bar-table">Meja {catalog?.tableNumber ?? "…"}</span>
         <span />
       </header>
 
-      {activeOrder ? (
+      {catalog && !catalog.selfOrderActive ? (
         <div className="g-warn" role="alert">
           <CircleAlert aria-hidden="true" />
-          Meja ini masih punya pesanan aktif ({activeOrder.orderNumber}).
-          Pesanan baru akan dicatat terpisah dan dibayar bersamaan di kasir.
+          Self-order di meja ini sedang nonaktif. Silakan pesan lewat kasir.
+        </div>
+      ) : null}
+      {error ? (
+        <div className="g-warn" role="alert">
+          <CircleAlert aria-hidden="true" />
+          {error}
+          <button
+            type="button"
+            className="pl-btn"
+            data-block=""
+            onClick={() => {
+              setError(null);
+              void submit();
+            }}
+          >
+            Coba lagi
+          </button>
         </div>
       ) : null}
 
@@ -196,13 +261,13 @@ export function GuestMenuScreen({ token }: { token: string }) {
               />
             ))}
           </ul>
-        ) : (
+        ) : catalog ? (
           <div className="l-staf-empty">
             <SearchX aria-hidden="true" style={{ fontSize: 28 }} />
             <strong>Menu tidak ditemukan</strong>
             Coba kata lain atau kategori lain.
           </div>
-        )}
+        ) : null}
 
         {soldOutInCart.map((m) => (
           <GuestItem
@@ -250,7 +315,7 @@ export function GuestMenuScreen({ token }: { token: string }) {
                 className="l-staf-input"
                 inputMode="numeric"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/[^\d]/g, ""))}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                 maxLength={13}
                 autoComplete="tel"
                 placeholder="08xxxxxxxxxx"
@@ -275,8 +340,8 @@ export function GuestMenuScreen({ token }: { token: string }) {
           className="pl-btn"
           data-variant="primary"
           data-block=""
-          disabled={!lines.length || busy}
-          onClick={submit}
+          disabled={!lines.length || busy || !catalog?.selfOrderActive}
+          onClick={() => void submit()}
         >
           <Send aria-hidden="true" />
           {busy ? "Mengirim…" : "Kirim pesanan"}
@@ -295,7 +360,7 @@ function GuestItem({
   onDec,
   onNote,
 }: {
-  menu: MenuItem;
+  menu: Catalog["products"][number];
   qty: number;
   note: string;
   onAdd: () => void;
@@ -309,7 +374,7 @@ function GuestItem({
   return (
     <li className="g-item" data-off={soldOut ? "" : undefined}>
       <span className="l-staf-thumb" aria-hidden="true">
-        {m.imageUrl}
+        {m.imageUrl || "🍽️"}
       </span>
       <div className="g-item-info">
         <strong>{m.name}</strong>
@@ -382,10 +447,3 @@ function GuestInvalid() {
     </main>
   );
 }
-
-const SETTINGS_NAME = "Kedai Senja";
-const CAT_LIST = [
-  { id: "makanan", name: "Makanan" },
-  { id: "minuman", name: "Minuman" },
-  { id: "lainnya", name: "Lainnya" },
-];

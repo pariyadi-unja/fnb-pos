@@ -8,7 +8,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { rp, sameDay } from "@/lib/domain";
+import { rp, sameDay, tgl } from "@/lib/domain";
 import { useToast } from "@/components/fnb/dialog";
 import { Dialog } from "@/components/fnb/dialog";
 import { StafPage } from "@/components/fnb/shell";
@@ -45,6 +45,38 @@ import {
 import { ORDER_STATUS } from "@/lib/domain";
 
 const TITLE = "Riwayat Transaksi";
+
+/** Ekspor daftar transaksi hasil filter sebagai berkas CSV. */
+function exportCsv(list: OrderDto[]) {
+  const esc = (v: string | number) =>
+    /[",\n;]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
+  const rows = [
+    ["Tanggal", "Jam", "No. Pesanan", "Sumber", "Meja", "Item", "Total", "Metode", "Kasir", "Status"],
+    ...list
+      .slice()
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map((t) => [
+        tgl(t.createdAt),
+        new Date(t.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
+        t.orderNumber,
+        t.source === "guest_qr" ? "QR Tamu" : "Kasir",
+        t.tableNumber ? `Meja ${t.tableNumber}` : "Bawa pulang",
+        t.items.map((i) => `${i.qty}x ${i.name}`).join("; "),
+        String(computeTotals(t, SETTINGS).total),
+        t.paymentMethod === "cash" ? "Tunai" : t.paymentMethod === "qris" ? "QRIS" : "-",
+        t.cashierName ?? "-",
+        ORDER_STATUS[t.status].label,
+      ]),
+  ];
+  const csv = "\ufeff" + rows.map((r) => r.map(esc).join(";")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `riwayat-transaksi-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 /** Halaman riwayat transaksi (Plan 2, data tiruan sampai API server siap). */
 export function RiwayatScreen() {
@@ -218,7 +250,7 @@ export function RiwayatScreen() {
                 type="button"
                 className="l-staf-btn"
                 data-size="sm"
-                onClick={() => toast("Ekspor CSV — menyusul di task berikutnya")}
+                onClick={() => exportCsv(list)}
               >
                 <Download aria-hidden="true" style={{ fontSize: 16 }} />
                 Ekspor CSV

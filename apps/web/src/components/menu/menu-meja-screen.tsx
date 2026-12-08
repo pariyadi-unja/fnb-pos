@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -21,12 +21,13 @@ import { StafPage } from "@/components/fnb/shell";
 import { TableQr } from "@/components/fnb/table-qr";
 import { useSessionUser } from "@/components/fnb/session-context";
 import {
-  CATEGORIES,
-  MENUS,
-  TABLES,
   type MenuDto,
   type TableDto,
 } from "@/features/menu/data";
+
+let CATEGORIES: { id: string; name: string }[] = [];
+let MENUS: MenuDto[] = [];
+let TABLES: TableDto[] = [];
 
 type Tab = "menu" | "kategori" | "meja";
 const TABS: Tab[] = ["menu", "kategori", "meja"];
@@ -37,6 +38,33 @@ export function MenuMejaScreen() {
   const toast = useToast();
   const session = useSessionUser();
   const [tab, setTabState] = useState<Tab>("menu");
+  // Katalog & meja dari server (Plan 5 fase data) via modul + rerender.
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const [menuRes, tablesRes] = await Promise.all([
+          fetch("/api/menu", { cache: "no-store" }),
+          fetch("/api/tables", { cache: "no-store" }),
+        ]);
+        if (menuRes.ok) {
+          const d = (await menuRes.json()) as {
+            categories: { id: string; name: string; sortOrder: number }[];
+            products: MenuDto[];
+          };
+          CATEGORIES = d.categories;
+          MENUS = d.products;
+        }
+        if (tablesRes.ok) {
+          const d = (await tablesRes.json()) as { tables: TableDto[] };
+          TABLES = d.tables;
+        }
+        rerender((n) => n + 1);
+      } catch {
+        /* offline: biarkan kosong */
+      }
+    })();
+  }, []);
 
   // Halaman khusus Pemilik (hak akses nyata divalidasi di server nanti).
   if (session?.role === "cashier") {

@@ -6,14 +6,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  MENU_WEIGHT,
   advanceStatus,
   isActive,
   isPaid,
   type OrderDto,
   type PayMethod,
 } from "./data";
-import { TABLES } from "@/features/menu/data";
 
 const api = {
   async get<T>(url: string): Promise<T> {
@@ -112,12 +110,17 @@ export function useOrders() {
   /** Demo: kirim pesanan QR tamu tiruan lewat endpoint publik server. */
   const simulateQr = useCallback(async (): Promise<OrderDto | null> => {
     try {
-      const token = TABLES.filter((t) => t.isActive)[0]?.qrToken ?? "";
-      // Katalog dari server menu dipakai bila tersedia; fallback konstanta.
-      const pool = Object.entries(MENU_WEIGHT)
-        .flatMap(([id, w]) => Array<string>(w).fill(id))
-        .filter((id) => MENU_WEIGHT[id]);
+      const tables = await api.get<{ tables: { qrToken: string }[] }>(
+        "/api/public/tables",
+      );
+      const token = tables.tables[Math.floor(Math.random() * tables.tables.length)]?.qrToken;
+      if (!token) return null;
+      const menu = await api.get<{ products: { id: string; isAvailable: boolean }[] }>(
+        `/api/public/menu?token=${encodeURIComponent(token)}`,
+      );
+      const pool = menu.products.filter((p) => p.isAvailable).map((p) => p.id);
       const items = pool
+        .sort(() => Math.random() - 0.5)
         .slice(0, 1 + Math.floor(Math.random() * 3))
         .map((menuId) => ({ menuId, qty: Math.random() < 0.75 ? 1 : 2, note: "" }));
       const d = await api.post<{ order: OrderDto }>("/api/public/orders", {

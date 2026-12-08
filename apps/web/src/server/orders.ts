@@ -4,6 +4,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, ne, sql } from "drizzle-or
 import { db } from "@/db";
 import {
   diningTables,
+  members,
   orderItems,
   orders,
   outlets,
@@ -181,18 +182,28 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDto> {
   const rows = await db.select().from(products).where(inArray(products.id, ids));
   const byId = new Map(rows.map((r) => [r.id, r]));
 
-  // Harga member (stub member tabel di fase berikutnya): null dulu.
+  // Harga khusus member otomatis bila nomor HP terdaftar.
+  let memberDiscount = false;
+  if (input.memberPhone) {
+    const [m] = await db
+      .select({ id: members.id })
+      .from(members)
+      .where(and(eq(members.outletId, outlet.id), eq(members.phone, input.memberPhone)))
+      .limit(1);
+    memberDiscount = !!m;
+  }
   const lines = input.items.map((l) => {
     const p = byId.get(l.menuId);
     if (!p) throw new HttpError(400, `Menu tidak dikenal: ${l.menuId}`);
     if (!p.isAvailable) throw new HttpError(400, `${p.name} sedang habis.`);
     const qty = Math.max(1, Math.min(50, Math.floor(l.qty)));
+    const price = memberDiscount && p.memberPrice != null ? p.memberPrice : p.price;
     return {
       productId: p.id,
       productName: p.name,
-      price: p.price,
+      price,
       quantity: qty,
-      subtotal: p.price * qty,
+      subtotal: price * qty,
       notes: (l.note ?? "").trim().slice(0, 120),
     };
   });

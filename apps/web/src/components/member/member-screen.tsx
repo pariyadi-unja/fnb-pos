@@ -1,66 +1,77 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Contact, Search, SearchX, UserPlus } from "lucide-react";
 import { hhmm, rp, tgl } from "@/lib/domain";
 import { useToast } from "@/components/fnb/dialog";
 import { Dialog } from "@/components/fnb/dialog";
 import { StafPage } from "@/components/fnb/shell";
 import { useOrders } from "@/features/kasir/use-orders";
-import { computeTotals, type OrderDto } from "@/features/kasir/data";
+import { isPaid } from "@/features/kasir/data";
+import { computeTotals } from "@/features/kasir/data";
 import { SETTINGS } from "@/features/kasir/settings";
-import {
-  loadMembers,
-  memberRows,
-  paidOrdersFor,
-  POINT_VALUE,
-  POINTS_PER_RP,
-  registerMember,
-  type MemberStore,
-} from "@/features/member/data";
+import { POINT_VALUE, POINTS_PER_RP } from "@/lib/pricing-rules";
+
+type MemberRow = {
+  id: string;
+  name: string;
+  phone: string;
+  level: string;
+  points: number;
+  createdAt: string;
+};
 
 const TITLE = "Member";
 
-/** Halaman member untuk kasir (Plan 5): cari via HP/nama, level, poin, riwayat. */
+/** Halaman member (Plan 5): data dari server; poin dari transaksi lunas. */
 export function MemberScreen() {
   const toast = useToast();
   const { orders } = useOrders();
-  const [store, setStore] = useState(() => loadMembers());
+  const [rows, setRows] = useState<MemberRow[]>([]);
   const [q, setQ] = useState("");
   const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
   const [regOpen, setRegOpen] = useState(false);
   const [regName, setRegName] = useState("");
   const [regPhone, setRegPhone] = useState("");
 
-  const rows = useMemo(() => memberRows(store, orders), [store, orders]);
+  const load = useCallback(async () => {
+    const res = await fetch("/api/members", { cache: "no-store" });
+    if (res.ok) setRows(((await res.json()) as { members: MemberRow[] }).members);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
   const needle = q.trim().toLowerCase();
   const list = rows.filter(
     (r) =>
       !needle ||
-      r.member.name.toLowerCase().includes(needle) ||
-      r.member.phone.includes(needle),
+      r.name.toLowerCase().includes(needle) ||
+      r.phone.includes(needle),
   );
-  const selected =
-    list.find((r) => r.member.phone === selectedPhone) ??
-    list[0] ??
-    null;
+  const selected = list.find((r) => r.phone === selectedPhone) ?? list[0] ?? null;
 
-  function register() {
+  async function register() {
     if (!regName.trim() || !regPhone.trim()) {
       toast("Isi nama dan nomor HP.");
       return;
     }
-    const res = registerMember(store, regName, regPhone);
+    const res = await fetch("/api/members", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: regName, phone: regPhone }),
+    });
+    const d = (await res.json().catch(() => ({}))) as { message?: string };
     if (!res.ok) {
-      toast("Nomor HP sudah terdaftar sebagai member.");
+      toast(d.message ?? "Gagal mendaftarkan.");
       return;
     }
-    setStore(res.store);
     setRegOpen(false);
     setRegName("");
     setRegPhone("");
-    setSelectedPhone(res.member.phone);
-    toast(`Member ${res.member.name} terdaftar`);
+    await load();
+    toast(`Member ${regName} terdaftar`);
   }
 
   return (
@@ -109,27 +120,32 @@ export function MemberScreen() {
               </label>
               <div className="mb-list">
                 {list.length ? (
-                  list.map((r) => (
-                    <button
-                      key={r.member.id}
-                      type="button"
-                      className="mb-row"
-                      aria-pressed={selected?.member.phone === r.member.phone}
-                      onClick={() => setSelectedPhone(r.member.phone)}
-                    >
-                      <span className="l-staf-thumb" aria-hidden="true">
-                        {r.member.name.slice(0, 1)}
-                      </span>
-                      <span>
-                        <strong>{r.member.name}</strong>
-                        <small>{`${r.member.phone} · ${r.visits} kunjungan`}</small>
-                      </span>
-                      <span className="mb-points">
-                        <strong>{r.points}</strong>
-                        <small>poin</small>
-                      </span>
-                    </button>
-                  ))
+                  list.map((r) => {
+                    const visits = orders.filter(
+                      (o) => isPaid(o) && o.memberPhone === r.phone,
+                    ).length;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className="mb-row"
+                        aria-pressed={selected?.phone === r.phone}
+                        onClick={() => setSelectedPhone(r.phone)}
+                      >
+                        <span className="l-staf-thumb" aria-hidden="true">
+                          {r.name.slice(0, 1)}
+                        </span>
+                        <span>
+                          <strong>{r.name}</strong>
+                          <small>{`${r.phone} · ${visits} kunjungan`}</small>
+                        </span>
+                        <span className="mb-points">
+                          <strong>{r.points}</strong>
+                          <small>poin</small>
+                        </span>
+                      </button>
+                    );
+                  })
                 ) : (
                   <div className="l-staf-empty">
                     <SearchX aria-hidden="true" style={{ fontSize: 28 }} />
@@ -141,14 +157,9 @@ export function MemberScreen() {
             </div>
           </section>
 
-          <MemberDetail
-            store={store}
-            orders={orders}
-            selected={selected}
-          />
+          <MemberDetail selected={selected} orders={orders} />
         </div>
 
-        {/* Dialog daftar member */}
         <Dialog
           open={regOpen}
           onClose={() => setRegOpen(false)}
@@ -169,8 +180,7 @@ export function MemberScreen() {
                 id="member-reg-name"
                 value={regName}
                 onChange={(e) => setRegName(e.target.value)}
-                maxLength={30}
-                placeholder="Nama pelanggan"
+                maxLength={40}
               />
             </div>
             <div className="l-staf-field">
@@ -180,27 +190,20 @@ export function MemberScreen() {
                 id="member-reg-phone"
                 inputMode="numeric"
                 value={regPhone}
-                onChange={(e) =>
-                  setRegPhone(e.target.value.replace(/[^\d]/g, ""))
-                }
+                onChange={(e) => setRegPhone(e.target.value.replace(/\D/g, ""))}
                 maxLength={13}
-                placeholder="08xxxxxxxxxx"
               />
             </div>
           </div>
           <div className="l-staf-dialog-foot">
-            <button
-              className="l-staf-btn"
-              type="button"
-              onClick={() => setRegOpen(false)}
-            >
+            <button className="l-staf-btn" type="button" onClick={() => setRegOpen(false)}>
               Batal
             </button>
             <button
               className="l-staf-btn"
               data-variant="primary"
               type="button"
-              onClick={register}
+              onClick={() => void register()}
             >
               <UserPlus aria-hidden="true" />
               Daftarkan
@@ -213,17 +216,22 @@ export function MemberScreen() {
 }
 
 function MemberDetail({
-  store,
-  orders,
   selected,
+  orders,
 }: {
-  store: MemberStore;
-  orders: OrderDto[];
-  selected:
-    | { member: MemberStore["members"][number]; points: number; visits: number }
-    | null;
+  selected: MemberRow | null;
+  orders: ReturnType<typeof useOrders>["orders"];
 }) {
-  if (!selected) {
+  const visits = useMemo(
+    () =>
+      selected
+        ? orders
+            .filter((o) => isPaid(o) && o.memberPhone === selected.phone)
+            .sort((a, b) => Date.parse(b.paidAt ?? b.createdAt) - Date.parse(a.paidAt ?? a.createdAt))
+        : [],
+    [selected, orders],
+  );
+  if (!selected)
     return (
       <section className="l-staf-card" aria-label="Detail member">
         <div className="l-staf-card-body l-staf-empty">
@@ -232,20 +240,17 @@ function MemberDetail({
         </div>
       </section>
     );
-  }
-  const m = selected.member;
-  const visits = paidOrdersFor(orders, m.phone);
   return (
     <section className="l-staf-card" aria-label="Detail member">
       <div className="l-staf-card-head">
         <div>
           <div className="k-d-title">
-            <h2>{m.name}</h2>
+            <h2>{selected.name}</h2>
             <span className="l-staf-chip" data-tone="accent">
-              {m.level}
+              {selected.level}
             </span>
           </div>
-          <p>{`${m.phone} · member sejak ${tgl(m.createdAt)}`}</p>
+          <p>{`${selected.phone} · member sejak ${tgl(selected.createdAt)}`}</p>
         </div>
         <span className="mb-points">
           <strong>{selected.points}</strong>
@@ -253,7 +258,7 @@ function MemberDetail({
         </span>
       </div>
       <div className="l-staf-card-body">
-        <h3 className="k-sec">Riwayat kunjungan · {visits.length}</h3>
+        <h3 className="k-sec">Kunjungan terbaru (hari ini)</h3>
         <div>
           {visits.length ? (
             visits.slice(0, 8).map((o) => (
@@ -275,19 +280,14 @@ function MemberDetail({
             ))
           ) : (
             <p className="l-staf-hint">
-              Belum ada transaksi lunas atas nama member ini.
+              Belum ada transaksi lunas atas nama member ini hari ini.
             </p>
           )}
         </div>
         <h3 className="k-sec">Aturan poin</h3>
         <ul className="mb-rules">
-          <li>
-            1 poin per {rp(POINTS_PER_RP)} belanja lunas (diatur owner).
-          </li>
+          <li>1 poin per {rp(POINTS_PER_RP)} belanja lunas (diatur owner).</li>
           <li>Tukar 1 poin = {rp(POINT_VALUE)} potongan di kasir.</li>
-          <li>
-            Saldo = {m.initialPoints} poin awal + poin transaksi − penukaran.
-          </li>
         </ul>
       </div>
     </section>
