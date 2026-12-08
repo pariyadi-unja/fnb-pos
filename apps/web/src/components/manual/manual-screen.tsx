@@ -31,7 +31,7 @@ import {
   saveDraft,
   type ManualDraft,
 } from "@/features/manual/draft";
-import { getSession } from "@/lib/session";
+import { useSessionUser } from "@/components/fnb/session-context";
 
 const TITLE = "Pesanan Manual";
 
@@ -48,7 +48,7 @@ export function ManualScreen() {
   const router = useRouter();
   const toast = useToast();
   const { orders } = useOrders();
-  const cashierName = getSession()?.name ?? CASHIER_NAME;
+  const cashierName = useSessionUser().name;
 
   const [draft, setDraftState] = useState<ManualDraft>(() => {
     const d = loadDraft();
@@ -551,6 +551,9 @@ export function ManualScreen() {
 }
 
 // Kategori contoh dari data menu (id & nama unik).
+const CAT_NAME = (id: string) =>
+  ({ makanan: "Makanan", minuman: "Minuman", lainnya: "Lainnya" })[id] ?? id;
+
 const CATEGORIES_SAFE = Object.values(MENU_BY_ID).reduce<
   { id: string; name: string }[]
 >((acc, m) => {
@@ -558,5 +561,3 @@ const CATEGORIES_SAFE = Object.values(MENU_BY_ID).reduce<
     acc.push({ id: m.categoryId, name: CAT_NAME(m.categoryId) });
   return acc;
 }, []);
-const CAT_NAME = (id: string) =>
-  ({ makanan: "Makanan", minuman: "Minuman", lainnya: "Lainnya" })[id] ?? id;

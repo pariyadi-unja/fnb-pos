@@ -20,7 +20,7 @@ import {
   usePrint,
 } from "@/components/fnb/receipt";
 import { useNow } from "@/lib/use-now";
-import { getSession } from "@/lib/session";
+import { useSessionUser } from "@/components/fnb/session-context";
 import {
   advanceMessage,
   LANES,
@@ -55,7 +55,7 @@ export function KasirScreen() {
   const { orders, advance, cancel, simulateQr, reset, refresh, recordPrint } =
     useOrders();
   const print = usePrint();
-  const cashierName = getSession()?.name ?? "Rina Kartika";
+  const cashierName = useSessionUser().name;
   const [lastSync, setLastSync] = useState<Date | null>(null);
 
   const [source, setSourceState] = useState<SourceFilter>(remembered.source);

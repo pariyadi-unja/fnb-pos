@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import {
   ChartColumn,
   ClipboardList,
@@ -19,20 +19,16 @@ import {
   Utensils,
   type LucideIcon,
 } from "lucide-react";
-
 import { initials } from "@/lib/domain";
 import { SETTINGS } from "@/features/kasir/settings";
-import {
-  clearSession,
-  getSession,
-  ROLE_LABEL,
-  type Session,
-} from "@/lib/session";
+import { ROLE_LABEL } from "@/lib/session";
+import { authClient } from "@/lib/auth-client";
+import { useSessionUser } from "./session-context";
 import { useToast } from "./dialog";
 
 // Port dari design/src/layouts/staf.layout.html (layout "staf").
-// Halaman selain Pesanan menyusul di task berikutnya; nav-nya tetap tampil
-// tapi belum aktif. Kartu user mengikuti sesi stub (lib/session).
+// Kartu user mengikuti sesi server (SessionProvider). Halaman yang belum
+// dibangun tetap tampil tapi menandai "segera".
 
 export type NavItem = {
   to: string;
@@ -120,7 +116,6 @@ export const NAV: { group: string; items: NavItem[] }[] = [
         label: "Akun & Staf",
         title: "Akun & Staf",
         icon: Users,
-        soon: true,
       },
       {
         to: "/pengaturan",
@@ -141,23 +136,16 @@ export function StafRail() {
   const router = useRouter();
   const toast = useToast();
   const cafeName = SETTINGS.cafeName;
-  const [session, setSessionState] = useState<Session | null>(null);
-
-  // Sesi stub dibaca setelah mount (localStorage tidak tersedia saat SSR).
-  useEffect(() => setSessionState(getSession()), []);
-  const user = session ?? {
-    role: "OWNER" as const,
-    name: "Iul Rahman",
-    email: "owner@kedaisenja.id",
-  };
+  const user = useSessionUser();
 
   const nav = (item: NavItem) =>
     toast(`${item.label} — halaman ini menyusul di fase berikutnya`);
 
   function signOut() {
-    clearSession();
-    toast("Keluar — kembali ke halaman masuk");
-    router.push("/login");
+    void authClient.signOut().then(() => {
+      toast("Keluar — kembali ke halaman masuk");
+      router.push("/login");
+    });
   }
 
   return (

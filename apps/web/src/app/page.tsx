@@ -1,17 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
+import { serverSession } from "@/lib/auth-server";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { getSession } from "@/lib/session";
-
-// Root: ada sesi stub → papan kasir; belum → halaman masuk.
-export default function Home() {
-  const router = useRouter();
-  const [done, setDone] = useState(false);
-  useEffect(() => {
-    router.replace(getSession() ? "/kasir" : "/login");
-    setDone(true);
-  }, [router]);
-  if (!done) return null;
-  return null;
+// Root: ada sesi server → papan kasir; belum → halaman masuk.
+export default async function Home() {
+  redirect((await serverSession()) ? "/kasir" : "/login");
 }

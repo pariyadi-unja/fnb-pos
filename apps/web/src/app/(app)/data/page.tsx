@@ -1,12 +1,13 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { DataScreen } from "@/components/dataops/data-screen";
+import { Mounted } from "@/components/fnb/mounted";
+import { requireOwner } from "@/lib/auth-server";
 
-// Data dibaca dari localStorage (sisi klien); tunggu mount agar SSR konsisten.
-export default function DataPage() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
-  return <DataScreen />;
+// Alat migrasi & backup — halaman owner, guard di server.
+export default async function DataPage() {
+  await requireOwner();
+  return (
+    <Mounted>
+      <DataScreen />
+    </Mounted>
+  );
 }

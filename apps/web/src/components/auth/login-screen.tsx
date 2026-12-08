@@ -17,15 +17,11 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/fnb/dialog";
 import { Dialog } from "@/components/fnb/dialog";
-import {
-  ROLE_LABEL,
-  setSession,
-  type Session,
-} from "@/lib/session";
-import { validateLogin } from "@/features/auth/accounts";
+import { authClient } from "@/lib/auth-client";
+import { ROLE_LABEL, type Session } from "@/lib/session";
 
-// Halaman login email & password (Plan 4). Sesi server (Better Auth) menyusul
-// di fase backend; validasi kini memakai store akun lokal (stub).
+// Halaman login email & password: sesi dibuat oleh server (Better Auth,
+// cookie httpOnly). Klien tidak menyimpan apa pun di localStorage.
 
 export function LoginScreen() {
   const router = useRouter();
@@ -60,23 +56,24 @@ export function LoginScreen() {
     return () => clearInterval(t);
   }, []);
 
-  function login(s: Session) {
-    setBusy(true);
-    setSession(s);
-    // "Ingat saya" menyimpan email untuk prefill di kunjungan berikutnya.
+  // "Ingat saya" menyimpan email untuk prefill di kunjungan berikutnya.
+  function prefillEmail(email: string) {
     if (remember) {
       try {
-        localStorage.setItem("fnbpos:remember-email", s.email);
+        localStorage.setItem("fnbpos:remember-email", email);
       } catch {
         /* abaikan */
       }
     }
+  }
+
+  function login(s: Session) {
     setBusy(false);
     toast(`Masuk sebagai ${ROLE_LABEL[s.role]} — ${s.name}`);
     router.push("/kasir");
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     const errs: typeof errors = {};
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
@@ -84,20 +81,30 @@ export function LoginScreen() {
     if (!pw) errs.pw = "Masukkan kata sandi.";
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    const res = validateLogin(email, pw);
-    if (!res.ok) {
+    setBusy(true);
+    setAlert(null);
+    const { data, error } = await authClient.signIn.email({
+      email: email.trim(),
+      password: pw,
+    });
+    if (error) {
+      setBusy(false);
+      const inactive = /dinonaktifkan/i.test(error.message ?? "");
       setAlert(
-        res.reason === "inactive"
+        inactive
           ? "Akun ini dinonaktifkan. Hubungi pemilik untuk mengaktifkannya lagi."
           : "Email atau kata sandi salah. Hubungi pemilik bila lupa.",
       );
       return;
     }
-    setAlert(null);
+    prefillEmail(email.trim());
     login({
-      role: res.user.role === "owner" ? "OWNER" : "CASHIER",
-      name: res.user.name,
-      email: res.user.email,
+      role:
+        ((data?.user as unknown as { role?: string })?.role === "owner"
+          ? "owner"
+          : "cashier") as Session["role"],
+      name: data?.user.name ?? "",
+      email: data?.user.email ?? "",
     });
   }
 
@@ -301,11 +308,7 @@ export function LoginScreen() {
             </button>
           </form>
 
-          <p className="l-staf-hint" style={{ marginTop: 18, textAlign: "center" }}>
-            Mode demo: masuk dengan <b>owner@kedaisenja.id / owner123</b> atau{" "}
-            <b>kasir@kedaisenja.id / kasir123</b>. Catatan ini hilang saat
-            autentikasi server aktif.
-          </p>
+
           <p className="lg-foot">
             Didukung oleh <strong>FnB POS</strong>
           </p>

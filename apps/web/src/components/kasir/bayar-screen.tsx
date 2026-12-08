@@ -30,7 +30,7 @@ import {
   type PayMethod,
 } from "@/features/kasir/data";
 import { SETTINGS } from "@/features/kasir/settings";
-import { getSession } from "@/lib/session";
+import { useSessionUser } from "@/components/fnb/session-context";
 import { srcLabel, whereLabel } from "@/features/kasir/helpers";
 
 const TITLE = "Terima Pembayaran";
@@ -42,7 +42,7 @@ export function BayarScreen() {
   const toast = useToast();
   const now = useNow(30_000) ?? Date.now();
   const { orders, pay, recordPrint } = useOrders();
-  const cashierName = getSession()?.name ?? "Rina Kartika";
+  const cashierName = useSessionUser().name;
 
   const target = params.get("order");
   const unpaid = useMemo(

@@ -16,7 +16,6 @@ import {
   type OrderType,
 } from "@/features/kasir/data";
 import { SETTINGS } from "@/features/kasir/settings";
-import { getSession } from "@/lib/session";
 
 export type ManualDraft = {
   dine: OrderType;
@@ -99,7 +98,7 @@ export function createManualOrder(draft: ManualDraft): OrderDto {
     paidAmount: null,
     receiptNumber: null,
     printCount: 0,
-    cashierName: getSession()?.name ?? CASHIER_NAME,
+    cashierName: CASHIER_NAME,
     notes: null,
     createdAt: new Date().toISOString(),
     paidAt: null,

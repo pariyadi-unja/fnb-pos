@@ -15,7 +15,7 @@ import { tglPanjang, hhmm } from "@/lib/domain";
 import { useToast } from "@/components/fnb/dialog";
 import { Dialog } from "@/components/fnb/dialog";
 import { StafPage } from "@/components/fnb/shell";
-import { getSession } from "@/lib/session";
+import { useSessionUser } from "@/components/fnb/session-context";
 import { isActive, isPaid, loadStore, resetStore, saveStore, type OrderStore } from "@/features/kasir/data";
 import { loadShifts, resetShiftStore, saveShifts, type ShiftStore } from "@/features/shift/data";
 import { CATEGORIES, MENUS, TABLES } from "@/features/menu/data";
@@ -42,7 +42,7 @@ export function DataScreen() {
   const [migrated, setMigrated] = useState(() => readMigrated());
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const session = getSession();
+  const session = useSessionUser();
   const counts = useMemo(() => {
     const list = orders.orders;
     return {

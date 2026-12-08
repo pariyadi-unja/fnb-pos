@@ -1,27 +1,30 @@
-"use client";
-
-import { useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import { ToastProvider } from "@/components/fnb/dialog";
+import { PrintProvider } from "@/components/fnb/receipt";
+import { SessionProvider } from "@/components/fnb/session-context";
 import { StafRail } from "@/components/fnb/shell";
-import { getSession } from "@/lib/session";
+import { requireSession } from "@/lib/auth-server";
 
-// Layout grup aplikasi staf: rail navigasi + area konten, dengan penjaga
-// sesi stub (tanpa sesi → kembali ke /login). JWT API Go menyusul.
-export default function AppLayout({ children }: { children: ReactNode }) {
-  const router = useRouter();
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    if (!getSession()) {
-      router.replace("/login");
-      return;
-    }
-    setReady(true);
-  }, [router]);
-  if (!ready) return null;
+// Grup (app): sesi wajib — divalidasi di server (Better Auth), bukan
+// localStorage. Peran ditentukan halaman per halaman (requireOwner untuk
+// halaman owner).
+
+export default async function AppLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const session = await requireSession();
   return (
-    <div className="l-staf">
-      <StafRail />
-      <div className="l-staf-main">{children}</div>
-    </div>
+    <ToastProvider>
+      <PrintProvider>
+        <SessionProvider session={session}>
+          <div className="l-staf">
+            <StafRail />
+            <div className="l-staf-main">{children}</div>
+          </div>
+        </SessionProvider>
+      </PrintProvider>
+    </ToastProvider>
   );
 }

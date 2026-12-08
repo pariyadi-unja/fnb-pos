@@ -18,7 +18,7 @@ import {
 } from "@/features/shift/data";
 import { shiftTotals } from "@/features/shift/totals";
 import { metrics, sod, synthHistory } from "@/features/sales/aggregate";
-import { getSession } from "@/lib/session";
+import { useSessionUser } from "@/components/fnb/session-context";
 
 const TITLE = "Hari ini";
 
@@ -29,7 +29,7 @@ export function HariIniScreen() {
   const now = useNow(30_000) ?? Date.now();
   const online = useOnline();
   const { orders, refresh } = useOrders();
-  const cashierName = getSession()?.name ?? "Iul Rahman";
+  const cashierName = useSessionUser().name;
   const [lastSync, setLastSync] = useState<Date | null>(null);
 
   // Polling ringan 10 detik — owner melihat data yang sama dengan layar kasir.

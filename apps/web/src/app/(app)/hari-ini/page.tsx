@@ -1,12 +1,13 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { HariIniScreen } from "@/components/owner/hari-ini-screen";
+import { Mounted } from "@/components/fnb/mounted";
+import { requireOwner } from "@/lib/auth-server";
 
-// Data dibaca dari localStorage (sisi klien); tunggu mount agar SSR konsisten.
-export default function HariIniPage() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
-  return <HariIniScreen />;
+// Pantauan owner "Hari ini" — guard di server; data klien menunggu mount.
+export default async function HariIniPage() {
+  await requireOwner();
+  return (
+    <Mounted>
+      <HariIniScreen />
+    </Mounted>
+  );
 }

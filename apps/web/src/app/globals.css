@@ -21,6 +21,7 @@
 @import "../styles/pages/kasir-manual.css" layer(components);
 @import "../styles/pages/guest.css" layer(components);
 @import "../styles/pages/member.css" layer(components);
+@import "../styles/pages/staff.css" layer(components);
 
 @layer base {
   /* Prototype runtime base: no page margin, hidden means hidden. */

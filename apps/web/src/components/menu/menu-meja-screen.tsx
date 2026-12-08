@@ -19,7 +19,7 @@ import { rp } from "@/lib/domain";
 import { useToast } from "@/components/fnb/dialog";
 import { StafPage } from "@/components/fnb/shell";
 import { TableQr } from "@/components/fnb/table-qr";
-import { getSession } from "@/lib/session";
+import { useSessionUser } from "@/components/fnb/session-context";
 import {
   CATEGORIES,
   MENUS,
@@ -35,11 +35,11 @@ const TITLE = "Menu & Meja";
 /** Halaman utama pengelolaan Menu, Meja & QR (stub read-only; CRUD menyusul). */
 export function MenuMejaScreen() {
   const toast = useToast();
-  const session = getSession();
+  const session = useSessionUser();
   const [tab, setTabState] = useState<Tab>("menu");
 
   // Halaman khusus Pemilik (hak akses nyata divalidasi di server nanti).
-  if (session?.role === "CASHIER") {
+  if (session?.role === "cashier") {
     return (
       <StafPage id="menu-meja" title={TITLE}>
         <main aria-label={TITLE} className="p-menu-meja">

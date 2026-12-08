@@ -1,0 +1,37 @@
+/* Styles untuk halaman Akun & Staf. Di-scope [data-page="staf"]. */
+[data-page="staf"] {
+  .p-staf {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    min-height: 100vh;
+    font-family: var(--font-ui);
+  }
+  .p-staf > .l-staf-card {
+    padding: var(--spacing-20);
+  }
+  .s-list {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .s-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    padding: 10px var(--space-3);
+    border: var(--border-hairline) solid var(--color-border);
+    border-radius: var(--radius-image);
+    background: var(--color-surface);
+  }
+  .s-row strong {
+    display: block;
+    font: 600 var(--text-body-md) / 1.25 var(--font-ui);
+    letter-spacing: -0.2px;
+  }
+  .s-row small {
+    display: block;
+    font: 500 var(--text-label-sm) / 1.35 var(--font-ui);
+    color: var(--color-text-muted);
+  }
+}
