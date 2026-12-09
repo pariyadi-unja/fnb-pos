@@ -76,12 +76,17 @@ export function useOrders() {
     [orders, refresh],
   );
 
-  /** Pembayaran: tandai lunas; nomor struk dibuat server. */
+  /** Pembayaran: tandai lunas + potongan (server memvalidasi & mencatat). */
   const pay = useCallback(
     async (
       orderNumber: string,
       method: PayMethod,
       paidAmount: number,
+      selection?:
+        | { kind: "none" }
+        | { kind: "promo"; promoId: string }
+        | { kind: "points"; points: number },
+      manualDiscount?: number,
     ): Promise<string | null> => {
       const o = byNumber(orderNumber);
       if (!o) return null;
@@ -90,6 +95,9 @@ export function useOrders() {
         {
           method,
           received: method === "cash" ? paidAmount : undefined,
+          selection,
+          // Diskon manual diteruskan sebagai selection none + field khusus
+          manualDiscount: manualDiscount ?? 0,
         },
       );
       await refresh();

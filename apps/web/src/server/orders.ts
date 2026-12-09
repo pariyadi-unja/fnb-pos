@@ -11,9 +11,11 @@ import {
   payments,
   products,
   shifts,
+  stockMovements,
   users,
 } from "@/db/schema";
 import { ORDER_FLOW, type OrderStatus } from "@/lib/domain";
+import { applyDiscount, type DiscountSelection } from "./promos";
 import { computeTotals, type CafeSettingsDto, type OrderDto, type PayMethod } from "@/features/kasir/data";
 
 export class HttpError extends Error {
@@ -151,7 +153,7 @@ async function nextNumber(
           .from(orders)
       : await tx
           .select({
-            max: sql<number>`COALESCE(MAX(NULLIF(REGEXP_REPLACE(COALESCE(${orders.receiptNumber}, ''), '\\D', '', 'g'), '')::int), 0)`,
+            max: sql<number>`COALESCE(MAX(NULLIF(SPLIT_PART(COALESCE(${orders.receiptNumber}, ''), '-', 3), '')::int), 0)`,
           })
           .from(orders)
           .where(isNotNull(orders.receiptNumber));
@@ -178,6 +180,8 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDto> {
   const { outlet, settings } = await outletSettings();
   if (!input.items.length) throw new HttpError(400, "Pesanan kosong.");
 
+  if (input.items.some((i) => !i.menuId))
+    throw new HttpError(400, "Ada item tanpa menu.");
   const ids = [...new Set(input.items.map((i) => i.menuId))];
   const rows = await db.select().from(products).where(inArray(products.id, ids));
   const byId = new Map(rows.map((r) => [r.id, r]));
@@ -329,7 +333,13 @@ export async function cancelOrder(id: string, reason: string): Promise<OrderDto>
 
 export async function payOrder(
   id: string,
-  input: { method: PayMethod; received: number; reference?: string | null },
+  input: {
+    method: PayMethod;
+    received: number;
+    reference?: string | null;
+    selection: DiscountSelection;
+    manualDiscount?: number;
+  },
 ): Promise<OrderDto & { change: number }> {
   const row = await getOrderRow(id);
   if (row.status === "paid") throw new HttpError(400, "Pesanan sudah lunas.");
@@ -337,11 +347,32 @@ export async function payOrder(
   if (row.status !== "served" && row.status !== "ready" && row.status !== "processing")
     throw new HttpError(400, "Pesanan belum diproses.");
 
-  const total = row.total;
+  // Satu sumber potongan; total final dihitung server.
+  const applied = await applyDiscount({
+    outletId: row.outletId,
+    orderId: id,
+    subtotal: row.subtotal,
+    memberPhone: row.memberPhone,
+    selection:
+      input.selection.kind === "none" && (input.manualDiscount ?? 0) > 0
+        ? ({ kind: "none" } as const)
+        : input.selection,
+  });
+  const discount =
+    input.selection.kind === "none"
+      ? Math.min(Math.max(0, Math.floor(input.manualDiscount ?? 0)), row.subtotal)
+      : applied.discount;
+  const base = row.subtotal - discount;
+  const tax = Math.round((base * row.tax) / Math.max(1, row.subtotal - row.discount || 1));
+  const serviceCharge = Math.round((base * row.serviceCharge) / Math.max(1, row.subtotal - row.discount || 1));
+  const total = base + tax + serviceCharge;
   const received = Math.floor(input.received);
   if (input.method === "cash") {
     if (received < total)
       throw new HttpError(400, `Uang diterima kurang ${total - received}.`);
+  } else {
+    // QRIS manual: nominal = total setelah potongan.
+    input.received = total;
   }
 
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -351,7 +382,18 @@ export async function payOrder(
         const now = new Date();
         await tx
           .update(orders)
-          .set({ status: "paid", paidAt: now, receiptNumber })
+          .set({
+            status: "paid",
+            paidAt: now,
+            receiptNumber,
+            discount,
+            discountSource: applied.promoId ? "promo" : applied.pointsRedeemed ? "points" : discount > 0 ? "manual" : null,
+            promoId: applied.promoId,
+            pointsRedeemed: applied.pointsRedeemed,
+            tax,
+            serviceCharge,
+            total,
+          })
           .where(and(eq(orders.id, id), ne(orders.status, "paid")));
         await tx.insert(payments).values({
           orderId: id,
@@ -365,6 +407,24 @@ export async function payOrder(
         const freshRows = await tx.select().from(orders).where(eq(orders.id, id)).limit(1);
         const freshRow = freshRows[0]!;
         const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, id));
+
+        // Stok sederhana: kurangi stok menu yang dilacak saat lunas.
+        for (const it of items) {
+          const [prod] = await tx.select().from(products).where(eq(products.id, it.productId));
+          if (prod?.trackStock) {
+            await tx
+              .update(products)
+              .set({ stockQty: Math.max(0, prod.stockQty - it.quantity) })
+              .where(eq(products.id, it.productId));
+            await tx.insert(stockMovements).values({
+              productId: it.productId,
+              orderId: id,
+              type: "sale",
+              quantity: it.quantity,
+            });
+          }
+        }
+
         const dto = toDto(freshRow, items, null);
         dto.paymentMethod = input.method;
         dto.paidAmount = input.method === "cash" ? received : total;

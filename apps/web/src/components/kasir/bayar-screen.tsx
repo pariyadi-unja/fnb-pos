@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -266,6 +266,47 @@ function PayPanel({
   const { pay, recordPrint } = useOrders();
   const [method, setMethod] = useState<PayMethod>("cash");
   const [paper, setPaper] = useState<PaperMm>("80");
+  // Potongan: satu sumber saja (promo / poin / manual) — divalidasi server.
+  const [discKind, setDiscKind] = useState<"none" | "promo" | "points" | "manual">("none");
+  const [promoId, setPromoId] = useState("");
+  const [promos, setPromos] = useState<{ id: string; name: string }[]>([]);
+  const [points, setPoints] = useState("");
+  const [manualDisc, setManualDisc] = useState("");
+  const [balance, setBalance] = useState<number | null>(null);
+  const memberPhone = order?.memberPhone ?? null;
+
+  useEffect(() => {
+    if (!order) return;
+    void fetch("/api/promos", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { promos?: { id: string; name: string; isActive: boolean }[] } | null) => {
+        setPromos((d?.promos ?? []).filter((p) => p.isActive));
+      })
+      .catch(() => undefined);
+    setDiscKind("none");
+    setPromoId("");
+    setPoints("");
+    setManualDisc("");
+    setBalance(null);
+  }, [order?.orderNumber]);
+
+  // Saldo poin member (dari riwayat member di server).
+  useEffect(() => {
+    if (!memberPhone || discKind !== "points") return;
+    let alive = true;
+    void fetch("/api/members", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { members?: { phone: string; points: number }[] } | null) => {
+        if (alive) {
+          const m = (d?.members ?? []).find((x) => x.phone === memberPhone);
+          setBalance(m?.points ?? 0);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [memberPhone, discKind]);
   const [received, setReceived] = useState("");
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
@@ -399,10 +440,21 @@ function PayPanel({
     if (!canConfirm || !order) return;
     setBusy(true);
     // Server memvalidasi nominal & membuat nomor struk unik.
+    const manual = Number(manualDisc) || 0;
+    const selection =
+      discKind === "promo" && promoId
+        ? ({ kind: "promo", promoId } as const)
+        : discKind === "points" && Number(points) > 0
+          ? ({ kind: "points", points: Number(points) } as const)
+          : manual > 0
+            ? ({ kind: "none" } as const) // manual ditangani bawah via discount field
+            : ({ kind: "none" } as const);
     const receipt = await pay(
       order.orderNumber,
       method,
       method === "cash" ? receivedN : t.total,
+      selection,
+      manual,
     );
     setBusy(false);
     if (receipt) {
@@ -518,6 +570,76 @@ function PayPanel({
                 </p>
               </label>
             )}
+
+            {memberPhone || promos.length ? (
+              <div className="b-disc">
+                <span className="l-staf-label-text">Potongan (pilih satu)</span>
+                <div className="l-staf-seg" role="group" aria-label="Sumber potongan">
+                  {(
+                    [
+                      ["none", "Tanpa"],
+                      ["promo", "Promo"],
+                      ["points", "Poin"],
+                      ["manual", "Manual"],
+                    ] as const
+                  ).map(([v, l]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={discKind === v}
+                      onClick={() => setDiscKind(v)}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+                {discKind === "promo" ? (
+                  <select
+                    className="l-staf-select"
+                    value={promoId}
+                    onChange={(e) => setPromoId(e.target.value)}
+                    aria-label="Pilih promo"
+                  >
+                    <option value="">Pilih promo…</option>
+                    {promos.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+                {discKind === "points" ? (
+                  <div className="l-staf-affix">
+                    <span>Poin</span>
+                    <input
+                      inputMode="numeric"
+                      value={points}
+                      onChange={(e) => setPoints(e.target.value.replace(/\D/g, ""))}
+                      placeholder={balance != null ? `saldo ${balance}` : "0"}
+                      aria-label="Poin ditukar"
+                    />
+                  </div>
+                ) : null}
+                {discKind === "manual" ? (
+                  <div className="l-staf-affix">
+                    <span>Rp</span>
+                    <input
+                      inputMode="numeric"
+                      value={manualDisc}
+                      onChange={(e) =>
+                        setManualDisc(e.target.value.replace(/\D/g, ""))
+                      }
+                      placeholder="0"
+                      aria-label="Diskon manual"
+                    />
+                  </div>
+                ) : null}
+                <p className="l-staf-hint">
+                  Satu sumber potongan per pesanan; promo &amp; poin tidak bisa
+                  digabung dengan diskon manual.
+                </p>
+              </div>
+            ) : null}
 
             <button
               type="button"

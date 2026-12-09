@@ -37,7 +37,7 @@ export async function POST(req: Request) {
       orderType: body.orderType === "takeaway" ? "takeaway" : "dine_in",
       tableNumber: body.tableNumber ?? null,
       customerName: body.customerName?.slice(0, 40) ?? null,
-      memberPhone: null,
+      memberPhone: body.memberPhone?.replace(/\D/g, "").slice(0, 13) || null,
       discount: Math.max(0, Math.floor(body.discount ?? 0)),
       items: body.items.slice(0, 50),
     };
