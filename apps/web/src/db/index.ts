@@ -23,5 +23,6 @@ const lazy = new Proxy(
   },
 );
 
-export const db = lazy as typeof drizzle<typeof schema>;
+type Db = ReturnType<typeof drizzle<typeof schema>>;
+export const db = lazy as unknown as Db;
 export { schema };
