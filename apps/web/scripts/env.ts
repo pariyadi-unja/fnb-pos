@@ -9,8 +9,10 @@ try {
     if (m && !(m[1] in process.env)) process.env[m[1]] = m[2];
   }
 } catch {
-  console.error(
-    "apps/web/.env.local tidak ada — jalankan scripts/gen-env.sh dari root.",
-  );
-  process.exit(1);
+  if (!process.env.DATABASE_URL) {
+    console.error(
+      "apps/web/.env.local tidak ada — jalankan scripts/gen-env.sh dari root.",
+    );
+    process.exit(1);
+  }
 }
