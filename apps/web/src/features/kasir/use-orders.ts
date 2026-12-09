@@ -56,6 +56,14 @@ export function useOrders() {
     void refresh();
   }, [refresh]);
 
+  // Kanal push SSE (Plan 5): papan menyegarkan saat server memberi sinyal.
+  useEffect(() => {
+    const es = new EventSource("/api/stream/orders");
+    es.onmessage = () => void refresh();
+    es.onerror = () => es.close(); // fallback: polling
+    return () => es.close();
+  }, [refresh]);
+
   const byNumber = (n: string) => orders.find((o) => o.orderNumber === n);
 
   const advance = useCallback(

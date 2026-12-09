@@ -1,0 +1,38 @@
+# Produksi: web + PostgreSQL + Caddy (HTTPS otomatis).
+name: fnb-pos-prod
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fnbpos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set di .env}
+      POSTGRES_DB: ${POSTGRES_DB:-fnbpos}
+    volumes:
+      - fnbpos_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fnbpos}"]
+      interval: 5s
+      retries: 12
+  web:
+    build: ./apps/web
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fnbpos}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-fnbpos}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set di .env}
+      BETTER_AUTH_URL: ${PUBLIC_URL:?set di .env}
+      TRUSTED_ORIGINS: ${PUBLIC_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web]
+volumes:
+  fnbpos_pgdata:
+  caddy_data:
