@@ -3,9 +3,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 // Baca .env root (tanpa dep dotenv) bila env proses belum memuat POSTGRES_*.
+try {
 for (const line of readFileSync(resolve(__dirname, "../../.env"), "utf8").split("\n")) {
   const m = /^([A-Z_]+)=(.*)$/.exec(line.trim());
   if (m && !(m[1] in process.env)) process.env[m[1]] = m[2];
+}
+} catch {
+  /* .env root opsional (docker: env sudah lewat DATABASE_URL) */
 }
 const pw = process.env.POSTGRES_PASSWORD ?? "";
 const port = process.env.POSTGRES_PORT ?? "5433";
