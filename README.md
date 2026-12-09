@@ -4,7 +4,14 @@ Aplikasi web POS (Point of Sale) untuk kafe/warung satu outlet: papan pesanan ka
 
 ## Status
 
-Frontend lengkap dan berjalan di atas **data tiruan** (`localStorage` + generator riwayat deterministik) sesuai arah desain plan BikinPakeAI. Fase berikutnya: memindahkan sumber data ke **PostgreSQL + Drizzle + Better Auth** dengan API internal (rancangan ada di PRD plan per plan).
+**Backend nyata sudah berjalan**: PostgreSQL 16 (Drizzle ORM), login & peran di server (Better Auth), API internal tervalidasi, self-order QR tamu, member & poin, SSE papan kasir, dan deployment Docker Compose. Data tiruan hanya tersisa sebagai fallback di layar lama yang belum ditukar penuh.
+
+### Produksi (VPS)
+- URL: `http://stage-fnb1.netclean.id:8080` (HTTPS menyusul; port 80/443 masih dipakai layanan lama di VPS)
+- Stack: `compose.prod.yaml` — web (Dockerfile) + PostgreSQL 16 + Caddy
+- Backup harian otomatis `pg_dump` (jam 02:15, disimpan 14 hari di `~/fnb-pos/backups/`)
+- Migrasi skema: `docker compose -f compose.prod.yaml exec web npx drizzle-kit migrate`
+- Seed data awal & akun owner: `scripts/seed.ts`
 
 ## Halaman
 
