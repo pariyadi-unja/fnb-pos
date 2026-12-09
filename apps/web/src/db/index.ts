@@ -2,11 +2,26 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL belum diisi (apps/web/.env.local)");
+// Klien dibuat malas (lazy): docker build tanpa DATABASE_URL tetap lolos
+// pengumpulan metadata halaman.
+let realDb: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
-// Bukan edge runtime: klien postgres dengan pool kecil.
-const client = postgres(url, { max: 10, idle_timeout: 20, connect_timeout: 10 });
+function make() {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL belum diisi (apps/web/.env.local)");
+  const client = postgres(url, { max: 10, idle_timeout: 20, connect_timeout: 10 });
+  return drizzle(client, { schema });
+}
 
-export const db = drizzle(client, { schema });
+const lazy = new Proxy(
+  {},
+  {
+    get(_t, prop) {
+      realDb ??= make();
+      return (realDb as unknown as Record<string | symbol, unknown>)[prop];
+    },
+  },
+);
+
+export const db = lazy as typeof drizzle<typeof schema>;
 export { schema };
