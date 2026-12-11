@@ -1,0 +1,14 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/web/**", "compose.prod.yaml", "Dockerfile"]
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (tanpa push)
+        run: docker build -t fnb-pos-web:test apps/web

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarRange, TrendingDown, TrendingUp } from "lucide-react";
 import { rp, rpShort } from "@/lib/domain";
 import { StafPage } from "@/components/fnb/shell";
@@ -20,8 +20,6 @@ import {
   synthHistory,
   type Bucket,
 } from "@/features/sales/aggregate";
-import { loadMembers } from "@/features/member/data";
-import { loadPromos, promoLabel, promoSummary } from "@/features/promo/data";
 
 type RangeKey = "today" | "7d" | "30d" | "custom";
 type ChartMetric = "rev" | "cnt";
@@ -116,22 +114,28 @@ export function SalesScreen() {
   const srcQrPct = srcTotal ? Math.round((m.src.guestQr.n / srcTotal) * 100) : 0;
   const top = [...m.top].sort((a, b) => b[topSort] - a[topSort]).slice(0, 8);
 
-  // Ringkasan promo & member baru pada rentang terpilih (stub data contoh).
-  const ps = useMemo(
-    () => promoSummary(loadPromos(), rangeStart, rangeEnd),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [range, from, to, sod(now)],
-  );
-  const newMembers = useMemo(
-    () =>
-      loadMembers().members.filter(
-        (mb) =>
-          Date.parse(mb.createdAt) >= rangeStart &&
-          Date.parse(mb.createdAt) <= rangeEnd,
-      ).length,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [range, from, to, sod(now)],
-  );
+  // Ringkasan promo & member baru dari database (rentang terpilih).
+  const [ps, setPs] = useState<{
+    used: { promo: { id: string; name: string; code: string | null; minSpend: number }; count: number; totalDiscount: number }[];
+    count: number;
+    totalDiscount: number;
+    newMembers: number;
+  }>({ used: [], count: 0, totalDiscount: 0, newMembers: 0 });
+  useEffect(() => {
+    let alive = true;
+    void fetch(
+      `/api/promos/usage?from=${new Date(rangeStart).toISOString()}&to=${new Date(rangeEnd).toISOString()}`,
+      { cache: "no-store" },
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d) setPs(d);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [rangeStart, rangeEnd]);
 
   return (
     <StafPage id="sales" title="Laporan Penjualan">
@@ -407,7 +411,10 @@ export function SalesScreen() {
                     🎟️
                   </span>
                   <div>
-                    <strong>{promoLabel(u.promo)}</strong>
+                    <strong>
+                      {u.promo.name}
+                      {u.promo.code ? ` · ${u.promo.code}` : ""}
+                    </strong>
                     <small>{`${u.count}× terpakai · min. ${rp(u.promo.minSpend)}`}</small>
                   </div>
                   <span className="s-top-qty">−{rp(u.totalDiscount)}</span>
@@ -424,11 +431,11 @@ export function SalesScreen() {
               </div>
               <div className="s-pay-row">
                 <span>Member baru pada periode ini</span>
-                <strong>{newMembers}</strong>
+                <strong>{ps.newMembers}</strong>
               </div>
             </div>
             <p className="l-staf-hint" style={{ marginTop: "var(--space-3)" }}>
-              Kelola promo &amp; aturan poin menyusul di task berikutnya.
+              Kelola promo di menu <b>Promo</b>; aturan poin diatur owner.
             </p>
           </div>
         </section>
