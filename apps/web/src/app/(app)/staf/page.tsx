@@ -1,3 +1,5 @@
+export const metadata = { title: "Akun & Staf — FnB POS" };
+
 import { StaffScreen } from "@/components/staff/staff-screen";
 import { requireOwner } from "@/lib/auth-server";
 

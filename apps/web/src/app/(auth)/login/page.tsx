@@ -1,3 +1,5 @@
+export const metadata = { title: "Masuk — FnB POS" };
+
 import { redirect } from "next/navigation";
 import { LoginScreen } from "@/components/auth/login-screen";
 import { serverSession } from "@/lib/auth-server";

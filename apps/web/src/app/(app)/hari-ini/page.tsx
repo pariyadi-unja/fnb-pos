@@ -1,3 +1,5 @@
+export const metadata = { title: "Hari Ini — FnB POS" };
+
 import { HariIniScreen } from "@/components/owner/hari-ini-screen";
 import { Mounted } from "@/components/fnb/mounted";
 import { requireOwner } from "@/lib/auth-server";

@@ -1,3 +1,5 @@
+export const metadata = { title: "Data & Sinkron — FnB POS" };
+
 import { DataScreen } from "@/components/dataops/data-screen";
 import { Mounted } from "@/components/fnb/mounted";
 import { requireOwner } from "@/lib/auth-server";

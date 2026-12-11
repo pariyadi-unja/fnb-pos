@@ -1,3 +1,5 @@
+export const metadata = { title: "Menu & Meja — FnB POS" };
+
 import { MenuMejaScreen } from "@/components/menu/menu-meja-screen";
 import { requireOwner } from "@/lib/auth-server";
 

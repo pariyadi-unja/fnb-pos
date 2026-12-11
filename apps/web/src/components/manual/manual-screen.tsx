@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Banknote,
+  ChevronLeft,
   Minus,
   Plus,
   Receipt,
@@ -207,8 +208,8 @@ export function ManualScreen() {
           type="button"
           onClick={() => router.push("/kasir")}
         >
-          <X aria-hidden="true" />
-          Tutup
+          <ChevronLeft aria-hidden="true" />
+          Kembali ke papan
         </button>
       }
     >
