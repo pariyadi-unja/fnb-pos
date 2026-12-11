@@ -73,8 +73,14 @@ export function useOrders() {
         /* abaikan */
       }
     };
-    es.onerror = () => es.close(); // fallback: polling
+    es.onerror = () => es.close(); // fallback: polling berkala
     return () => es.close();
+  }, [refresh]);
+
+  // Cadangan PRD: polling berkala walau SSE mati.
+  useEffect(() => {
+    const t = setInterval(() => void refresh(), 30_000);
+    return () => clearInterval(t);
   }, [refresh]);
 
   const byNumber = (n: string) => orders.find((o) => o.orderNumber === n);

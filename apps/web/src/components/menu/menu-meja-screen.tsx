@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
   CircleCheck,
+  Camera,
   LayoutGrid,
   Lock,
   Pencil,
@@ -388,6 +389,22 @@ function MenuCard({
   onSoon: (label: string) => void;
 }) {
   const switchId = `menu-meja-av-${m.id}`;
+  const [upPhoto, setUpPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function upload(file: File) {
+    setBusy(true);
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`/api/products/${m.id}/photo`, {
+      method: "POST",
+      body: fd,
+    });
+    setBusy(false);
+    if (res.ok) setUpPhoto((await res.json()).imageUrl);
+    else onSoon("Unggah foto gagal");
+  }
   return (
     <article
       className="mm-card"
@@ -401,7 +418,15 @@ function MenuCard({
         onClick={() => onSoon(`Ubah menu “${m.name}”`)}
       >
         <span className="mm-tile" aria-hidden="true">
-          <span className="mm-emo">{m.imageUrl}</span>
+          {upPhoto || (m.imageUrl || "").startsWith("/uploads/") ? (
+            <img
+              src={upPhoto ?? m.imageUrl}
+              alt=""
+              style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }}
+            />
+          ) : (
+            <span className="mm-emo">{m.imageUrl || "🍽️"}</span>
+          )}
         </span>
         {!m.isAvailable && (
           <span className="l-staf-chip mm-sold" data-tone="danger">
@@ -443,12 +468,24 @@ function MenuCard({
         <button
           type="button"
           className="l-staf-iconbtn"
-          aria-label={`Ubah ${m.name}`}
-          title="Ubah menu"
-          onClick={() => onSoon(`Ubah menu “${m.name}”`)}
+          aria-label={`Unggah foto ${m.name}`}
+          title="Unggah foto"
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
         >
-          <Pencil aria-hidden="true" style={{ fontSize: 16 }} />
+          <Camera aria-hidden="true" style={{ fontSize: 16 }} />
         </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void upload(f);
+            e.target.value = "";
+          }}
+        />
       </div>
     </article>
   );
