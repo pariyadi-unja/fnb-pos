@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BarChart3,
   Check,
+  CircleAlert,
   Printer,
   QrCode,
   ShieldCheck,
@@ -64,6 +65,9 @@ const PAKET = [
   },
 ];
 
+// Tinggi batang grafik mock (persen) — omzet naik sepanjang hari.
+const MOCK_BARS = [18, 26, 22, 38, 52, 46, 64, 58, 78, 92, 70, 40];
+
 export default async function LandingPage() {
   const session = await serverSession();
 
@@ -77,6 +81,7 @@ export default async function LandingPage() {
           <b>FnB POS</b>
         </span>
         <nav className="lp-navlinks">
+          <a href="#masalah">Masalah</a>
           <a href="#fitur">Fitur</a>
           <a href="#harga">Harga</a>
           {session ? (
@@ -93,106 +98,229 @@ export default async function LandingPage() {
         </nav>
       </header>
 
-      {/* Hero — storytelling */}
+      {/* Hero — dua kolom: cerita + mock dashboard */}
       <section className="lp-hero">
-        <span className="lp-kicker">
-          <Smartphone aria-hidden="true" />
-          Dibuat untuk satu outlet: kafe, kedai, warung
-        </span>
-        <h1 className="lp-thesis">
-          Antrean kasir tidak harus jadi hambatan. Catat, antar, terima uang —
-          satu layar, tanpa kerja manual.
-        </h1>
-        <p className="lp-lede">
-          Pesanan dari tamu yang scan QR di meja masuk otomatis ke papan kasir.
-          Kasir tinggal geser jalurnya: diproses → siap → diantar → lunas, lalu
-          struk keluar dari printer thermal. Owner memantau omzet dari HP di
-          rumah — data yang sama, tanpa refresh manual, tanpa data hilang saat
-          browser ditutup.
-        </p>
-        <div className="lp-hero-cta">
-          {session ? (
-            <Link className="l-staf-btn" data-variant="primary" data-size="lg" href="/kasir">
-              Buka papan pesanan
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          ) : (
-            <Link className="l-staf-btn" data-variant="primary" data-size="lg" href="/login">
-              Coba masuk sekarang
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          )}
-          <a className="l-staf-btn" data-size="lg" href="#harga">
-            Lihat paket harga
-          </a>
+        <div>
+          <span className="lp-kicker">
+            <Smartphone aria-hidden="true" />
+            Dibuat untuk satu outlet: kafe, kedai, warung
+          </span>
+          <h1 className="lp-thesis">
+            Jam paling ramai justru jam paling berisiko: salah hitung, pesanan
+            hilang, omzet tak tercatat. Rapikan semuanya di satu layar.
+          </h1>
+          <p className="lp-lede">
+            Tamu scan QR di meja → pesanan masuk papan kasir otomatis. Kasir
+            geser jalurnya sampai lunas, struk keluar dari printer thermal.
+            Owner lihat omzet &amp; menu terlaris dari HP — datanya nyata, bukan
+            tebakan.
+          </p>
+          <div className="lp-hero-cta">
+            {session ? (
+              <Link
+                className="l-staf-btn"
+                data-variant="primary"
+                data-size="lg"
+                href="/kasir"
+              >
+                Buka papan pesanan
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            ) : (
+              <Link
+                className="l-staf-btn"
+                data-variant="primary"
+                data-size="lg"
+                href="/login"
+              >
+                Coba gratis 14 hari
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            )}
+            <a className="l-staf-btn" data-size="lg" href="#harga">
+              Bandingkan paket
+            </a>
+          </div>
+          <ul className="lp-pain">
+            <li>
+              <CircleAlert aria-hidden="true" />
+              Antrean menumpuk saat jam makan siang?
+            </li>
+            <li>
+              <CircleAlert aria-hidden="true" />
+              Sering salah hitung kembalian?
+            </li>
+            <li>
+              <CircleAlert aria-hidden="true" />
+              Tidak tahu menu apa yang paling laku?
+            </li>
+            <li>
+              <CircleAlert aria-hidden="true" />
+              Catatan omzet hilang saat browser dibersihkan?
+            </li>
+          </ul>
         </div>
-        <p className="lp-micro">
-          Tanpa install aplikasi untuk tamu · Struk thermal 58/80 mm · Data di
-          server milik sendiri
-        </p>
+
+        {/* Mock dashboard: grafik omzet + pesanan masuk */}
+        <aside className="lp-mock" aria-label="Contoh tampilan laporan FnB POS">
+          <div className="lp-mock-head">
+            <strong>Penjualan hari ini</strong>
+            <span>▲ naik</span>
+          </div>
+          <div className="lp-chart" role="img" aria-label="Grafik omzet per jam, jam makan malam paling tinggi">
+            {MOCK_BARS.map((h, i) => (
+              <i key={i} style={{ height: `${h}%` }} data-hot={h >= 90 ? "" : undefined} />
+            ))}
+          </div>
+          <div className="lp-order-chip">
+            <QrCode aria-hidden="true" />
+            Meja 07 · 2× Kopi Susu, 1× Croissant
+            <small>baru masuk</small>
+          </div>
+          <div className="lp-mock-rows">
+            <div>
+              <span>Lunas hari ini</span>
+              <b data-up="">Rp 1.840.000</b>
+            </div>
+            <div>
+              <span>Menu terlaris</span>
+              <b>Kopi Susu Gula Aren</b>
+            </div>
+            <div>
+              <span>Jam tersibuk</span>
+              <b>19.00</b>
+            </div>
+          </div>
+        </aside>
       </section>
 
+      {/* Statistik kepercayaan */}
+      <div className="lp-stats">
+        <div className="lp-stat">
+          <b>
+            &lt; 3 <em>dtk</em>
+          </b>
+          <span>halaman menu tamu terbuka di jaringan seluler</span>
+        </div>
+        <div className="lp-stat">
+          <b>
+            0 <em>tulis ulang</em>
+          </b>
+          <span>pesanan QR masuk papan kasir tanpa diketik ulang</span>
+        </div>
+        <div className="lp-stat">
+          <b>
+            24/7 <em>backup</em>
+          </b>
+          <span>database dibackup harian otomatis di server sendiri</span>
+        </div>
+      </div>
+
       {/* Masalah → solusi */}
-      <section className="lp-section" id="fitur">
-        <h2 className="lp-h2">Dibangun dari masalah nyata di lapangan</h2>
+      <section className="lp-section" id="masalah">
+        <h2 className="lp-h2">
+          Empat masalah yang kami dengar terus dari pemilik kedai — dan cara
+          FnB POS menutupnya
+        </h2>
         <div className="lp-grid">
           <article className="l-staf-card lp-card">
             <QrCode aria-hidden="true" />
-            <h3>Tamu memesan sendiri</h3>
+            <h3>“Kasir jadi botol leher saat ramai”</h3>
             <p>
-              QR di meja membuka menu publik. Tamu pilih menu, tulis catatan
-              (tanpa gula, ekstra pedas), kirim — kasir tidak mengetik apa pun.
-              Meja yang masih punya pesanan aktif diberi peringatan.
+              Tamu memesan sendiri lewat QR meja — lengkap dengan catatan pribadi
+              seperti “tanpa gula”. Pesanan masuk papan dengan bunyi; kasir
+              cukup konfirmasi dan geser status.
             </p>
           </article>
           <article className="l-staf-card lp-card">
             <Wallet aria-hidden="true" />
-            <h3>Bayar tanpa salah hitung</h3>
+            <h3>“Salah hitung kembalian itu mahal”</h3>
             <p>
-              Kasir masukkan uang diterima, sistem langsung menghitung
-              kembalian dan menolak nominal kurang. Tunai atau QRIS manual —
-              semua tercatat dengan nomor struk unik.
-            </p>
-          </article>
-          <article className="l-staf-card lp-card">
-            <Printer aria-hidden="true" />
-            <h3>Struk thermal keluar dalam detik</h3>
-            <p>
-              Struk 58/80 mm memuat item + catatan, pajak, service charge, uang
-              diterima dan kembalian. Cetak ulang kapan saja — waktu dan jumlah
-              cetak tercatat.
-            </p>
-          </article>
-          <article className="l-staf-card lp-card">
-            <Users aria-hidden="true" />
-            <h3>Member & promo yang dipakai sungguhan</h3>
-            <p>
-              Nomor HP jadi identitas member: harga khusus otomatis, poin
-              bertambah tiap belanja, tukar jadi potongan. Promo jam sepi dengan
-              jadwal hari + jam — dipakai berapa kali, tercatat.
+              Masukkan uang diterima, kembalian keluar otomatis — nominal kurang
+              ditolak sebelum tersimpan. Setiap pembayaran punya nomor struk
+              unik yang tak bisa bentrok, bahkan dua kasir bersamaan.
             </p>
           </article>
           <article className="l-staf-card lp-card">
             <BarChart3 aria-hidden="true" />
-            <h3>Laporan yang bisa dipercaya</h3>
+            <h3>“Aku tidak tahu menu mana yang beneran laku”</h3>
             <p>
-              Menu terlaris, jam tersibuk, perbandingan antarhari — dihitung dari
-              transaksi server, bukan perkiraan. Buka dari HP kapan saja.
+              Menu terlaris, jam tersibuk, dan perbandingan antarhari dihitung
+              dari transaksi nyata. Promo jam sepi bisa dibuat besok pagi dan
+              langsung tahu berapa kali terpakai.
             </p>
           </article>
           <article className="l-staf-card lp-card">
             <ShieldCheck aria-hidden="true" />
-            <h3>Data milikmu, di servermu</h3>
+            <h3>“Data hilang saat browser dibersihkan”</h3>
             <p>
-              Bukan data yang tinggal di browser kasir. PostgreSQL dengan backup
-              harian otomatis; kasir dan owner melihat data yang sama persis,
-              dari perangkat apa pun.
+              Pesanan, shift, dan member tersimpan di PostgreSQL — di-backup
+              harian otomatis. Kasir ganti perangkat, owner buka dari rumah:
+              data yang sama persis.
+            </p>
+          </article>
+          <article className="l-staf-card lp-card">
+            <Printer aria-hidden="true" />
+            <h3>“Struk harus keluar dari printer yang sudah ada”</h3>
+            <p>
+              Thermal 58/80 mm langsung dari browser kasir, plus cadangan PDF.
+              Cetak ulang kapan saja — siapa, kapan, berapa kali: tercatat.
+            </p>
+          </article>
+          <article className="l-staf-card lp-card">
+            <Users aria-hidden="true" />
+            <h3>“Pelanggan setia tidak dikenali”</h3>
+            <p>
+              Nomor HP tamu otomatis jadi member: harga khusus per menu, poin
+              bertambah tiap belanja, dan bisa ditukar jadi potongan di kasir.
             </p>
           </article>
         </div>
       </section>
 
+      {/* Cerita owner */}
+      <section className="lp-section">
+        <blockquote className="lp-quote">
+          <p>
+            “Dulu jam ramai kasir kami nulis ulang semua pesanan QR ke buku.
+            Sekarang tamu kirim sendiri, kami tinggal geser status — dan jam
+            19.00 tahu persis menu apa yang harus disiapkan lebih banyak.”
+          </p>
+          <cite>Pemilik kedai kopi — pilot awal FnB POS</cite>
+        </blockquote>
+      </section>
+
       {/* Paket harga */}
+      <section className="lp-section" id="fitur">
+        <h2 className="lp-h2">Semua yang dibutuhkan satu outlet — tidak dijual pecahan</h2>
+        <div className="lp-grid">
+          <article className="l-staf-card lp-card">
+            <QrCode aria-hidden="true" />
+            <h3>Self-order QR termasuk</h3>
+            <p>
+              Menu publik per meja, keranjang, catatan per item — banyak
+              kompetitor menjual ini sebagai add-on.
+            </p>
+          </article>
+          <article className="l-staf-card lp-card">
+            <Users aria-hidden="true" />
+            <h3>Member &amp; promo termasuk</h3>
+            <p>
+              Poin, harga khusus member, dan promo jam sepi — bukan paket
+              “marketing suite” terpisah.
+            </p>
+          </article>
+          <article className="l-staf-card lp-card">
+            <ShieldCheck aria-hidden="true" />
+            <h3>Data di server milikmu</h3>
+            <p>
+              Bukan terkunci di cloud vendor. Backup harian otomatis, bisa
+              dibawa pindah.
+            </p>
+          </article>
+        </div>
+      </section>
+
       <section className="lp-section" id="harga">
         <h2 className="lp-h2">Harga yang masuk akal untuk satu outlet</h2>
         <p className="lp-sub">
@@ -243,9 +371,7 @@ export default async function LandingPage() {
       </section>
 
       <footer className="lp-footer">
-        <span>
-          FnB POS — dibangun bersama kafe &amp; warung di Yogyakarta.
-        </span>
+        <span>FnB POS — dibangun bersama kafe &amp; warung di Yogyakarta.</span>
         <span className="lp-sep">·</span>
         <span>Butuh onboarding? Hubungi pemilik akun.</span>
       </footer>
