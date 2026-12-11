@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { initials } from "@/lib/domain";
-import { SETTINGS } from "@/features/kasir/settings";
+import { useSettings } from "@/features/kasir/use-settings";
 import { ROLE_LABEL } from "@/lib/session";
 import { authClient } from "@/lib/auth-client";
 import { useSessionUser } from "./session-context";
@@ -128,7 +128,6 @@ export const NAV: { group: string; items: NavItem[] }[] = [
         label: "Pengaturan",
         title: "Pengaturan",
         icon: SlidersHorizontal,
-        soon: true,
       },
     ],
   },
@@ -141,7 +140,7 @@ export function StafRail() {
   const pathname = usePathname();
   const router = useRouter();
   const toast = useToast();
-  const cafeName = SETTINGS.cafeName;
+  const { cafeName } = useSettings();
   const user = useSessionUser();
 
   const nav = (item: NavItem) =>

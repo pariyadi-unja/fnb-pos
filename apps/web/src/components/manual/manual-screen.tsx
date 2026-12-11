@@ -22,7 +22,8 @@ import { StafPage } from "@/components/fnb/shell";
 import { useOrders } from "@/features/kasir/use-orders";
 import { CASHIER_NAME, isActive, MENU_BY_ID } from "@/features/kasir/data";
 import { TABLES } from "@/features/menu/data";
-import { computeTotals, SETTINGS } from "@/features/manual/draft";
+import { computeTotals } from "@/features/manual/draft";
+import { useSettings } from "@/features/kasir/use-settings";
 import {
   emptyDraft,
   isBlankDraft,
@@ -48,6 +49,7 @@ export function ManualScreen() {
   const toast = useToast();
   const { orders } = useOrders();
   const cashierName = useSessionUser().name;
+  const SETTINGS = useSettings();
 
   const [draft, setDraftState] = useState<ManualDraft>(() => {
     const d = loadDraft();

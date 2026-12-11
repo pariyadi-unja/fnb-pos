@@ -7,6 +7,8 @@ export type CafeSettingsDto = {
   taxPercent: number;
   servicePercent: number;
   taxInclusive: boolean;
+  /** Lebar kertas struk termal: 58 atau 80 mm. */
+  receiptPaperMm: number;
   footer: string;
 };
 
@@ -17,5 +19,6 @@ export const SETTINGS: CafeSettingsDto = {
   taxPercent: 10,
   servicePercent: 0,
   taxInclusive: false,
+  receiptPaperMm: 80,
   footer: "Terima kasih, sampai jumpa lagi!",
 };

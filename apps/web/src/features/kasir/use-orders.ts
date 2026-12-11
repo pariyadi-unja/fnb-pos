@@ -4,7 +4,7 @@
 // versi localStorage sehingga komponen tidak berubah. Polling dilakukan oleh
 // papan (refresh). Fase berikutnya: kanal push SSE.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   advanceStatus,
   isActive,
@@ -56,10 +56,23 @@ export function useOrders() {
     void refresh();
   }, [refresh]);
 
-  // Kanal push SSE (Plan 5): papan menyegarkan saat server memberi sinyal.
+  // Kanal push SSE (Plan 5): refresh hanya saat jumlah pesanan berubah.
+  const lastCount = useRef<number | null>(null);
   useEffect(() => {
     const es = new EventSource("/api/stream/orders");
-    es.onmessage = () => void refresh();
+    es.onmessage = (ev) => {
+      try {
+        const d = JSON.parse(ev.data) as { count?: number };
+        if (typeof d.count === "number") {
+          if (lastCount.current !== null && d.count !== lastCount.current) {
+            void refresh();
+          }
+          lastCount.current = d.count;
+        }
+      } catch {
+        /* abaikan */
+      }
+    };
     es.onerror = () => es.close(); // fallback: polling
     return () => es.close();
   }, [refresh]);

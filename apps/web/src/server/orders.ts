@@ -44,6 +44,7 @@ export async function outletSettings(): Promise<{
       taxPercent: outlet.taxPercent,
       servicePercent: outlet.serviceChargePercent,
       taxInclusive: outlet.taxInclusive,
+      receiptPaperMm: outlet.receiptPaperMm,
       footer: outlet.receiptFooter,
     },
   };

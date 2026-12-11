@@ -20,9 +20,10 @@ import {
   isPaid,
   type OrderDto,
 } from "@/features/kasir/data";
+import type { CafeSettingsDto } from "@/features/kasir/data";
 import { synthHistory } from "@/features/sales/aggregate";
 import { sod } from "@/features/sales/aggregate";
-import { SETTINGS } from "@/features/kasir/settings";
+import { useSettings } from "@/features/kasir/use-settings";
 import {
   bounds,
   cashierNames,
@@ -47,7 +48,7 @@ import { ORDER_STATUS } from "@/lib/domain";
 const TITLE = "Riwayat Transaksi";
 
 /** Ekspor daftar transaksi hasil filter sebagai berkas CSV. */
-function exportCsv(list: OrderDto[]) {
+function exportCsv(list: OrderDto[], SETTINGS: CafeSettingsDto) {
   const esc = (v: string | number) =>
     /[",\n;]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v);
   const rows = [
@@ -84,6 +85,7 @@ export function RiwayatScreen() {
   const print = usePrint();
   const now = useNow(30_000) ?? Date.now();
   const { orders, recordPrint } = useOrders();
+  const SETTINGS = useSettings();
   const [f, setF] = useState<RiwayatFilters>(DEFAULT_FILTERS);
   const [detail, setDetail] = useState<OrderDto | null>(null);
 
@@ -105,8 +107,8 @@ export function RiwayatScreen() {
   const listNewest = list
     .slice()
     .sort((a, c) => Date.parse(c.createdAt) - Date.parse(a.createdAt));
-  const m = metrics(list);
-  const totals = dayTotals(list);
+  const m = metrics(list, SETTINGS);
+  const totals = dayTotals(list, SETTINGS);
   const cashiers = useMemo(
     () => cashierNames(all),
     [all],
@@ -250,7 +252,7 @@ export function RiwayatScreen() {
                 type="button"
                 className="l-staf-btn"
                 data-size="sm"
-                onClick={() => exportCsv(list)}
+                onClick={() => exportCsv(list, SETTINGS)}
               >
                 <Download aria-hidden="true" style={{ fontSize: 16 }} />
                 Ekspor CSV
@@ -283,6 +285,7 @@ export function RiwayatScreen() {
                         totals={dt}
                         sameToday={sameDay(k, now)}
                         onOpen={setDetail}
+                        settings={SETTINGS}
                       />
                     );
                   })}
@@ -302,6 +305,7 @@ export function RiwayatScreen() {
         <TxDrawer
           order={detail}
           onClose={() => setDetail(null)}
+          settings={SETTINGS}
           onPrint={(o) => {
             print(
               <ReceiptPaper
@@ -341,6 +345,7 @@ function DayGroup({
   rows,
   totals,
   onOpen,
+  settings: SETTINGS,
 }: {
   bold: string;
   rest: string;
@@ -348,6 +353,7 @@ function DayGroup({
   totals: { n: number; rev: number; voids: number };
   sameToday: boolean;
   onOpen: (o: OrderDto) => void;
+  settings: CafeSettingsDto;
 }) {
   return (
     <>
@@ -365,13 +371,21 @@ function DayGroup({
         </th>
       </tr>
       {rows.map((t) => (
-        <TxRow key={t.id} order={t} onOpen={onOpen} />
+        <TxRow key={t.id} order={t} onOpen={onOpen} settings={SETTINGS} />
       ))}
     </>
   );
 }
 
-function TxRow({ order: t, onOpen }: { order: OrderDto; onOpen: (o: OrderDto) => void }) {
+function TxRow({
+  order: t,
+  onOpen,
+  settings: SETTINGS,
+}: {
+  order: OrderDto;
+  onOpen: (o: OrderDto) => void;
+  settings: CafeSettingsDto;
+}) {
   const total = computeTotals(t, SETTINGS).total;
   const st = ORDER_STATUS[t.status];
   return (
@@ -410,10 +424,12 @@ function TxDrawer({
   order,
   onClose,
   onPrint,
+  settings: SETTINGS,
 }: {
   order: OrderDto | null;
   onClose: () => void;
   onPrint: (o: OrderDto) => void;
+  settings: CafeSettingsDto;
 }) {
   return (
     <Dialog
@@ -423,7 +439,7 @@ function TxDrawer({
       labelledBy="riwayat-d-title"
     >
       {order ? (
-        <TxDetail order={order} onClose={onClose} onPrint={onPrint} />
+        <TxDetail order={order} onClose={onClose} onPrint={onPrint} settings={SETTINGS} />
       ) : null}
     </Dialog>
   );
@@ -433,10 +449,12 @@ function TxDetail({
   order: t,
   onClose,
   onPrint,
+  settings: SETTINGS,
 }: {
   order: OrderDto;
   onClose: () => void;
   onPrint: (o: OrderDto) => void;
+  settings: CafeSettingsDto;
 }) {
   const tt = computeTotals(t, SETTINGS);
   const st = ORDER_STATUS[t.status];
@@ -507,7 +525,7 @@ function TxDetail({
         <div className="k-paybox" data-paid={isPaid(t) ? "" : undefined}>
           <div>
             <strong>{isPaid(t) ? "Lunas" : "Belum dibayar"}</strong>
-            <small>{isPaid(t) ? payDetail(t) : "Menunggu pembayaran kasir."}</small>
+            <small>{isPaid(t) ? payDetail(t, SETTINGS) : "Menunggu pembayaran kasir."}</small>
           </div>
         </div>
         {t.cashierName ? (

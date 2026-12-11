@@ -26,10 +26,11 @@ import {
   computeTotals,
   isPaid,
   isActive,
+  type CafeSettingsDto,
   type OrderDto,
   type PayMethod,
 } from "@/features/kasir/data";
-import { SETTINGS } from "@/features/kasir/settings";
+import { useSettings } from "@/features/kasir/use-settings";
 import { useSessionUser } from "@/components/fnb/session-context";
 import { srcLabel, whereLabel } from "@/features/kasir/helpers";
 
@@ -43,6 +44,7 @@ export function BayarScreen() {
   const now = useNow(30_000) ?? Date.now();
   const { orders, pay, recordPrint } = useOrders();
   const cashierName = useSessionUser().name;
+  const SETTINGS = useSettings();
 
   const target = params.get("order");
   const unpaid = useMemo(
@@ -88,12 +90,12 @@ export function BayarScreen() {
             </section>
           ) : (
             <>
-              <OrderDetail order={order} now={now} />
+              <OrderDetail order={order} now={now} settings={SETTINGS} />
               <PickQueue
                 list={unpaid}
                 active={order.orderNumber}
                 onPick={setSelected}
-                now={now}
+                settings={SETTINGS}
               />
             </>
           )}
@@ -102,6 +104,7 @@ export function BayarScreen() {
         <PayPanel
           order={order}
           cashierName={cashierName}
+          settings={SETTINGS}
           onPaid={(receipt) => {
             toast(`Lunas — struk ${receipt} dibuat`);
             router.push(`/kasir/bayar?order=${order?.orderNumber ?? ""}`);
@@ -114,8 +117,8 @@ export function BayarScreen() {
 
 /* ---------- Rincian pesanan ---------- */
 
-function OrderDetail({ order: o, now }: { order: OrderDto; now: number }) {
-  const t = computeTotals(o, SETTINGS);
+function OrderDetail({ order: o, now, settings }: { order: OrderDto; now: number; settings: CafeSettingsDto }) {
+  const t = computeTotals(o, settings);
   return (
     <section className="l-staf-card" aria-label="Rincian pesanan">
       <div className="l-staf-card-head">
@@ -164,12 +167,12 @@ function OrderDetail({ order: o, now }: { order: OrderDto; now: number }) {
             </div>
           ) : null}
           <div>
-            <span>Pajak {SETTINGS.taxPercent}%</span>
+            <span>Pajak {settings.taxPercent}%</span>
             <span>{rp(t.tax)}</span>
           </div>
           {t.serviceCharge > 0 ? (
             <div>
-              <span>Layanan {SETTINGS.servicePercent}%</span>
+              <span>Layanan {settings.servicePercent}%</span>
               <span>{rp(t.serviceCharge)}</span>
             </div>
           ) : null}
@@ -188,14 +191,13 @@ function PickQueue({
   list,
   active,
   onPick,
-  now,
+  settings,
 }: {
   list: OrderDto[];
   active: string;
   onPick: (n: string) => void;
-  now: number;
+  settings: CafeSettingsDto;
 }) {
-  void now;
   return (
     <section className="l-staf-card b-queue" aria-label="Pesanan menunggu bayar">
       <div className="l-staf-card-head">
@@ -208,7 +210,7 @@ function PickQueue({
         {list.length ? (
           <ul className="b-orders">
             {list.map((o) => {
-              const t = computeTotals(o, SETTINGS);
+              const t = computeTotals(o, settings);
               return (
                 <li key={o.id}>
                   <button
@@ -255,9 +257,11 @@ function PayPanel({
   order,
   cashierName,
   onPaid,
+  settings: SETTINGS,
 }: {
   order: OrderDto | null;
   cashierName: string;
+  settings: CafeSettingsDto;
   /** Dipanggil setelah pembayaran tersimpan, dengan nomor struk. */
   onPaid: (receiptNumber: string) => void;
 }) {

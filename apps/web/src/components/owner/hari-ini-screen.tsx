@@ -10,7 +10,7 @@ import { useOrders } from "@/features/kasir/use-orders";
 import { useNow } from "@/lib/use-now";
 import { useOnline } from "@/lib/use-online";
 import { computeTotals, isPaid, isActive, type OrderDto } from "@/features/kasir/data";
-import { SETTINGS } from "@/features/kasir/settings";
+import { useSettings } from "@/features/kasir/use-settings";
 import {
   activeShift,
   loadShifts,
@@ -19,6 +19,7 @@ import {
 import { shiftTotals } from "@/features/shift/totals";
 import { metrics, sod, synthHistory } from "@/features/sales/aggregate";
 import { useSessionUser } from "@/components/fnb/session-context";
+import type { CafeSettingsDto } from "@/features/kasir/data";
 
 const TITLE = "Hari ini";
 
@@ -30,6 +31,7 @@ export function HariIniScreen() {
   const online = useOnline();
   const { orders, refresh } = useOrders();
   const cashierName = useSessionUser().name;
+  const SETTINGS = useSettings();
   const [lastSync, setLastSync] = useState<Date | null>(null);
 
   // Polling ringan 10 detik — owner melihat data yang sama dengan layar kasir.
@@ -72,7 +74,7 @@ export function HariIniScreen() {
 
   const shift = useMemo(() => activeShift(loadShifts().shifts), [lastSync]);
   const st = useMemo(
-    () => (shift ? shiftTotals(orders, shift, now) : null),
+    () => (shift ? shiftTotals(orders, shift, now, SETTINGS) : null),
     [shift, orders, now],
   );
 
@@ -173,6 +175,7 @@ export function HariIniScreen() {
                 <tbody>
                   {latest.map((o) => (
                     <LatestRow
+                      settings={SETTINGS}
                       key={o.id}
                       order={o}
                       onOpen={() => router.push(`/kasir/bayar?order=${o.orderNumber}`)}
@@ -247,9 +250,11 @@ export function HariIniScreen() {
 function LatestRow({
   order: o,
   onOpen,
+  settings: SETTINGS,
 }: {
   order: OrderDto;
   onOpen: () => void;
+  settings: CafeSettingsDto;
 }) {
   const t = computeTotals(o, SETTINGS);
   const s = ORDER_STATUS[o.status];

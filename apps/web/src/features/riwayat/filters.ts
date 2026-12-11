@@ -9,10 +9,9 @@ import {
   tgl,
   tglPanjang,
 } from "@/lib/domain";
-import type { OrderDto, OrderType, PayMethod } from "@/features/kasir/data";
+import type { CafeSettingsDto, OrderDto, OrderType, PayMethod } from "@/features/kasir/data";
 import type { OrderStatus } from "@/lib/domain";
 import { computeTotals, isPaid } from "@/features/kasir/data";
-import { SETTINGS } from "@/features/kasir/settings";
 
 export const PAGE = 30;
 
@@ -167,9 +166,9 @@ export function cashierNames(all: OrderDto[]) {
 
 /* ---------- Agregasi ---------- */
 
-export function metrics(list: OrderDto[]) {
+export function metrics(list: OrderDto[], settings: CafeSettingsDto) {
   const done = list.filter(isPaid);
-  const revOf = (t: OrderDto) => computeTotals(t, SETTINGS).total;
+  const revOf = (t: OrderDto) => computeTotals(t, settings).total;
   const rev = done.reduce((a, t) => a + revOf(t), 0);
   const part = (m: PayMethod) => {
     const a = done.filter((t) => t.paymentMethod === m);
@@ -188,14 +187,14 @@ export function metrics(list: OrderDto[]) {
 export type DayTotals = { n: number; rev: number; voids: number };
 
 /** Total per hari untuk seluruh daftar hasil filter (bukan hanya baris tampil). */
-export function dayTotals(list: OrderDto[]) {
+export function dayTotals(list: OrderDto[], settings: CafeSettingsDto) {
   const days = new Map<number, DayTotals>();
   for (const t of list) {
     const k = sod(t.createdAt);
     const o = days.get(k) ?? { n: 0, rev: 0, voids: 0 };
     if (isPaid(t)) {
       o.n++;
-      o.rev += computeTotals(t, SETTINGS).total;
+      o.rev += computeTotals(t, settings).total;
     } else o.voids++;
     days.set(k, o);
   }
@@ -228,8 +227,8 @@ export function dayLabel(dayStart: number, now: number): [string, string] {
 
 /* ---------- Detail baris ---------- */
 
-export function payDetail(t: OrderDto, withMethod = true) {
-  const total = computeTotals(t, SETTINGS).total;
+export function payDetail(t: OrderDto, settings: CafeSettingsDto, withMethod = true) {
+  const total = computeTotals(t, settings).total;
   const amt = t.paidAmount || total;
   if (t.paymentMethod === "cash")
     return (

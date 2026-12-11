@@ -6,8 +6,7 @@ import {
   loadStore,
   type OrderDto,
 } from "@/features/kasir/data";
-import { computeTotals, isPaid } from "@/features/kasir/data";
-import { SETTINGS } from "@/features/kasir/settings";
+import { computeTotals, isPaid, type CafeSettingsDto } from "@/features/kasir/data";
 
 export type MemberLevel = "Member";
 
@@ -131,9 +130,9 @@ export function paidOrdersFor(orders: OrderDto[], phone: string): OrderDto[] {
     .sort((a, b) => Date.parse(b.paidAt ?? b.createdAt) - Date.parse(a.paidAt ?? a.createdAt));
 }
 
-export const earnedPoints = (orders: OrderDto[], phone: string) =>
+export const earnedPoints = (orders: OrderDto[], phone: string, settings: CafeSettingsDto) =>
   paidOrdersFor(orders, phone).reduce(
-    (n, o) => n + pointsFor(computeTotals(o, SETTINGS).total),
+    (n, o) => n + pointsFor(computeTotals(o, settings).total),
     0,
   );
 
@@ -143,18 +142,18 @@ export const redeemedPoints = (s: MemberStore, phone: string) =>
     .reduce((n, r) => n + r.points, 0);
 
 /** Saldo poin member = poin awal + poin transaksi − penukaran. */
-export const pointsBalance = (s: MemberStore, orders: OrderDto[], phone: string) => {
+export const pointsBalance = (s: MemberStore, orders: OrderDto[], phone: string, settings: CafeSettingsDto) => {
   const m = findMemberByPhone(s, phone);
   if (!m) return 0;
-  return Math.max(0, m.initialPoints + earnedPoints(orders, phone) - redeemedPoints(s, phone));
+  return Math.max(0, m.initialPoints + earnedPoints(orders, phone, settings) - redeemedPoints(s, phone));
 };
 
 /** Daftar member + saldo poin, urut nama. */
-export function memberRows(s: MemberStore, orders: OrderDto[]) {
+export function memberRows(s: MemberStore, orders: OrderDto[], settings: CafeSettingsDto) {
   return s.members
     .map((m) => ({
       member: m,
-      points: pointsBalance(s, orders, m.phone),
+      points: pointsBalance(s, orders, m.phone, settings),
       visits: paidOrdersFor(orders, m.phone).length,
     }))
     .sort((a, b) => a.member.name.localeCompare(b.member.name, "id"));

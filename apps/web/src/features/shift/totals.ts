@@ -2,8 +2,7 @@
 // tunai & QRIS pada jendela waktu shift, kas harapan, dan selisih.
 
 import type { OrderDto } from "@/features/kasir/data";
-import { computeTotals, isPaid } from "@/features/kasir/data";
-import { SETTINGS } from "@/features/kasir/settings";
+import { computeTotals, isPaid, type CafeSettingsDto } from "@/features/kasir/data";
 import type { ShiftDto } from "./data";
 
 export type ShiftTotals = {
@@ -29,6 +28,7 @@ export function shiftTotals(
   orders: OrderDto[],
   shift: ShiftDto,
   now: number,
+  settings: CafeSettingsDto,
 ): ShiftTotals {
   let cash = 0;
   let qris = 0;
@@ -36,7 +36,7 @@ export function shiftTotals(
   let unpaid = 0;
   for (const o of orders) {
     if (isPaid(o) && inShift(o.paidAt, shift, now)) {
-      const total = computeTotals(o, SETTINGS).total;
+      const total = computeTotals(o, settings).total;
       if (o.paymentMethod === "cash") cash += total;
       else qris += total;
       transactions += 1;

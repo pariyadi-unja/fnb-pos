@@ -7,9 +7,8 @@ import { useToast } from "@/components/fnb/dialog";
 import { Dialog } from "@/components/fnb/dialog";
 import { StafPage } from "@/components/fnb/shell";
 import { useOrders } from "@/features/kasir/use-orders";
-import { isPaid } from "@/features/kasir/data";
-import { computeTotals } from "@/features/kasir/data";
-import { SETTINGS } from "@/features/kasir/settings";
+import { isPaid, computeTotals, type CafeSettingsDto } from "@/features/kasir/data";
+import { useSettings } from "@/features/kasir/use-settings";
 import { POINT_VALUE, POINTS_PER_RP } from "@/lib/pricing-rules";
 
 type MemberRow = {
@@ -27,6 +26,7 @@ const TITLE = "Member";
 export function MemberScreen() {
   const toast = useToast();
   const { orders } = useOrders();
+  const SETTINGS = useSettings();
   const [rows, setRows] = useState<MemberRow[]>([]);
   const [q, setQ] = useState("");
   const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
@@ -157,7 +157,7 @@ export function MemberScreen() {
             </div>
           </section>
 
-          <MemberDetail selected={selected} orders={orders} />
+          <MemberDetail selected={selected} orders={orders} settings={SETTINGS} />
         </div>
 
         <Dialog
@@ -218,9 +218,11 @@ export function MemberScreen() {
 function MemberDetail({
   selected,
   orders,
+  settings: SETTINGS,
 }: {
   selected: MemberRow | null;
   orders: ReturnType<typeof useOrders>["orders"];
+  settings: CafeSettingsDto;
 }) {
   const visits = useMemo(
     () =>

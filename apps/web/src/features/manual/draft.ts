@@ -15,7 +15,6 @@ import {
   type OrderDto,
   type OrderType,
 } from "@/features/kasir/data";
-import { SETTINGS } from "@/features/kasir/settings";
 
 export type ManualDraft = {
   dine: OrderType;
@@ -110,4 +109,4 @@ export function createManualOrder(draft: ManualDraft): OrderDto {
   return order;
 }
 
-export { computeTotals, isActive, SETTINGS };
+export { computeTotals, isActive };

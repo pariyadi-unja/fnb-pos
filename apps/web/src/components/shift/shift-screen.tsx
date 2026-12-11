@@ -11,9 +11,11 @@ import {
 import { hhmm, rp, tglPanjang } from "@/lib/domain";
 import { type OrderDto } from "@/features/kasir/data";
 import { useToast } from "@/components/fnb/dialog";
+import { useSettings } from "@/features/kasir/use-settings";
 import { Dialog } from "@/components/fnb/dialog";
 import { StafPage } from "@/components/fnb/shell";
 import { useNow } from "@/lib/use-now";
+import type { CafeSettingsDto } from "@/features/kasir/data";
 import { activeShift } from "@/features/shift/data";
 import {
   useShifts,
@@ -31,9 +33,10 @@ export function ShiftScreen({ orders }: { orders: OrderDto[] }) {
   const [closingCash, setClosingCash] = useState("");
   const [closing, setClosing] = useState(false);
 
+  const SETTINGS = useSettings();
   const shift = activeShift(storeShifts);
   const totals = useMemo(
-    () => (shift ? shiftTotals(orders, shift, now) : null),
+    () => (shift ? shiftTotals(orders, shift, now, SETTINGS) : null),
     [orders, shift, now],
   );
 
@@ -208,7 +211,7 @@ export function ShiftScreen({ orders }: { orders: OrderDto[] }) {
                 {storeShifts
                   .filter((s) => s.status === "closed")
                   .map((s) => (
-                    <ShiftRow key={s.id} shift={s} orders={orders} now={now} />
+                    <ShiftRow key={s.id} shift={s} orders={orders} now={now} settings={SETTINGS} />
                   ))}
                 {storeShifts.every((s) => s.status !== "closed") ? (
                   <tr>
@@ -240,12 +243,14 @@ function ShiftRow({
   shift,
   orders,
   now,
+  settings: SETTINGS,
 }: {
   shift: ShiftDto;
   orders: OrderDto[];
   now: number;
+  settings: CafeSettingsDto;
 }) {
-  const t = shiftTotals(orders, shift, now);
+  const t = shiftTotals(orders, shift, now, SETTINGS);
   const diff = (shift.closingCash ?? 0) - t.expectedCash;
   const diffState =
     diff === 0 ? "cocok" : diff > 0 ? "lebih" : "kurang";
