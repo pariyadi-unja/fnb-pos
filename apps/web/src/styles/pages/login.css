@@ -171,3 +171,17 @@
     .lg-demo { padding: var(--space-3); }
     .lg-demo-btn { padding: 10px; }
   }
+
+/* ===== Mirroring iconify-icon → svg.lucide (lucide-react) ===== */
+[data-page="login"] {
+  .lg-pi svg.lucide { font-size: 18px; }
+  .lg-chip svg.lucide { font-size: 14px; }
+  .lg-alert > svg.lucide { flex: none; margin-top: 2px; font-size: 18px; color: var(--color-danger); }
+  .lg-affix > svg.lucide { flex: none; margin-inline: var(--space-4) 10px; font-size: 18px; }
+  .lg-pw-toggle svg.lucide { font-size: 18px; }
+  .lg-err > svg.lucide { flex: none; margin-top: 2px; color: var(--color-danger); }
+  .lg-btn svg.lucide { font-size: 18px; }
+  .lg-demo-btn > svg.lucide { flex: none; font-size: 16px; color: var(--color-text-muted); }
+  .lg-cust svg.lucide { font-size: 16px; }
+  .lg-iconbtn svg.lucide { font-size: 18px; }
+}
