@@ -388,6 +388,7 @@ function MenuCard({
   menu: MenuDto;
   onSoon: (label: string) => void;
 }) {
+  const toast = useToast();
   const switchId = `menu-meja-av-${m.id}`;
   const [upPhoto, setUpPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -418,14 +419,10 @@ function MenuCard({
         onClick={() => onSoon(`Ubah menu “${m.name}”`)}
       >
         <span className="mm-tile" aria-hidden="true">
-          {upPhoto || (m.imageUrl || "").startsWith("/uploads/") ? (
-            <img
-              src={upPhoto ?? m.imageUrl}
-              alt=""
-              style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }}
-            />
+          {(upPhoto ?? m.imageUrl).startsWith("/uploads/") ? (
+            <img src={upPhoto ?? m.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }} />
           ) : (
-            <span className="mm-emo">{m.imageUrl || "🍽️"}</span>
+            <span className="mm-emo">{upPhoto ?? m.imageUrl}</span>
           )}
         </span>
         {!m.isAvailable && (

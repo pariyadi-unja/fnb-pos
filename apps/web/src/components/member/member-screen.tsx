@@ -30,6 +30,9 @@ export function MemberScreen() {
   const [rows, setRows] = useState<MemberRow[]>([]);
   const [q, setQ] = useState("");
   const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
+  const [history, setHistory] = useState<
+    { id: string; orderNumber: string; total: number; at: string }[]
+  >([]);
   const [regOpen, setRegOpen] = useState(false);
   const [regName, setRegName] = useState("");
   const [regPhone, setRegPhone] = useState("");
@@ -51,6 +54,24 @@ export function MemberScreen() {
       r.phone.includes(needle),
   );
   const selected = list.find((r) => r.phone === selectedPhone) ?? list[0] ?? null;
+
+  // Riwayat kunjungan penuh dari server saat member dipilih.
+  useEffect(() => {
+    if (!selected) {
+      setHistory([]);
+      return;
+    }
+    let alive = true;
+    void fetch(`/api/members/${selected.id}/history`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { visits?: { id: string; orderNumber: string; total: number; at: string }[] } | null) => {
+        if (alive && d?.visits) setHistory(d.visits);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [selected?.id]);
 
   async function register() {
     if (!regName.trim() || !regPhone.trim()) {
@@ -157,7 +178,12 @@ export function MemberScreen() {
             </div>
           </section>
 
-          <MemberDetail selected={selected} orders={orders} settings={SETTINGS} />
+          <MemberDetail
+            selected={selected}
+            orders={orders}
+            settings={SETTINGS}
+            history={history}
+          />
         </div>
 
         <Dialog
@@ -219,10 +245,12 @@ function MemberDetail({
   selected,
   orders,
   settings: SETTINGS,
+  history,
 }: {
   selected: MemberRow | null;
   orders: ReturnType<typeof useOrders>["orders"];
   settings: CafeSettingsDto;
+  history: { id: string; orderNumber: string; total: number; at: string }[];
 }) {
   const visits = useMemo(
     () =>
@@ -260,29 +288,25 @@ function MemberDetail({
         </span>
       </div>
       <div className="l-staf-card-body">
-        <h3 className="k-sec">Kunjungan terbaru (hari ini)</h3>
+        <h3 className="k-sec">Riwayat kunjungan</h3>
         <div>
-          {visits.length ? (
-            visits.slice(0, 8).map((o) => (
-              <div key={o.id} className="mb-visit">
-                <span style={{ fontWeight: 600 }}>
-                  {hhmm(o.paidAt ?? o.createdAt)}
-                </span>
+          {history?.length ? (
+            history.slice(0, 15).map((v: { id: string; orderNumber: string; total: number; at: string }) => (
+              <div key={v.id} className="mb-visit">
+                <span style={{ fontWeight: 600 }}>{hhmm(v.at)}</span>
                 <span>
-                  {o.orderNumber}
+                  {v.orderNumber}
                   <small>
                     {" · "}
-                    {o.items.reduce((n, i) => n + i.qty, 0)} item
+                    {tgl(v.at)}
                   </small>
                 </span>
-                <span className="l-staf-num">
-                  {rp(computeTotals(o, SETTINGS).total)}
-                </span>
+                <span className="l-staf-num">{rp(v.total)}</span>
               </div>
             ))
           ) : (
             <p className="l-staf-hint">
-              Belum ada transaksi lunas atas nama member ini hari ini.
+              Belum ada transaksi lunas atas nama member ini.
             </p>
           )}
         </div>

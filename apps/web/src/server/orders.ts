@@ -271,6 +271,22 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderDto> {
           })
           .returning();
         await tx.insert(orderItems).values(lines.map((l) => ({ ...l, orderId: row.id })));
+        // Member otomatis dari nomor HP tamu (Plan 5) bila belum terdaftar.
+        if (input.memberPhone) {
+          const [dup] = await tx
+            .select({ id: members.id })
+            .from(members)
+            .where(and(eq(members.outletId, outlet.id), eq(members.phone, input.memberPhone)))
+            .limit(1);
+          if (!dup)
+            await tx.insert(members).values({
+              outletId: outlet.id,
+              name: input.customerName ?? "Member " + input.memberPhone.slice(-4),
+              phone: input.memberPhone,
+              level: "Member",
+              initialPoints: 0,
+            });
+        }
         const dto = toDto(row, [], tableNumber);
         dto.items = lines.map((l) => ({
           menuId: l.productId,
