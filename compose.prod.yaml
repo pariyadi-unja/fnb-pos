@@ -17,6 +17,8 @@ services:
   web:
     build: ./apps/web
     restart: unless-stopped
+    volumes:
+      - fnbpos_uploads:/app/public/uploads
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-fnbpos}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-fnbpos}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set di .env}
@@ -35,4 +37,5 @@ services:
     depends_on: [web]
 volumes:
   fnbpos_pgdata:
+  fnbpos_uploads:
   caddy_data:
