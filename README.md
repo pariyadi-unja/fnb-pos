@@ -66,6 +66,12 @@ apps/web/
 
 Desain mengikuti tema **Sunlit Ledger** (canvas krem, tombol pil hitam, aksen oranye) yang diadopsi dari repo referensi `iul-fnb`.
 
+## QA
+
+E2E Playwright (lokal, PostgreSQL dev): `npx playwright test`
+- `login → papan kasir`
+- `pesanan tamu via API → muncul di papan (SSE + fallback polling 30 detik)`
+
 ## Konvensi penting
 
 - Semua data demo memakai `localStorage` dengan kunci berversi (`fnbpos:orders:v2`, `fnbpos:shifts:v1`, `fnbpos:members:v1`, dst.) — tombol reset tersedia di halaman masing-masing.
